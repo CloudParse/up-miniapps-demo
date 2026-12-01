@@ -39,7 +39,7 @@ What this template shows, and where. When the platform or the SDK gets a feature
 
 | Area | Covered | Where |
 | --- | --- | --- |
-| SDK | `@cloudparse/up-miniapps-sdk` 0.17.0 pinned. Boot (`initialize`, context, insets), user profile, `createApiService`, `createWsService` (broadcast), storage and secure storage, permissions, haptics, location, map, routing (`getRoute`, `drawRoute`, `clearRoute`), journey, QR scan and generation, media, payment, fidelity, achievements, network, system UI (scroll, bars hidden, bars style) and exit | `miniapp/src/` (`features/`, `services/`) |
+| SDK | `@cloudparse/up-miniapps-sdk` 0.18.0 pinned. Boot (`initialize`, context, insets), user profile, `createApiService`, `createWsService` (broadcast), storage and secure storage, permissions, haptics, location, map, routing (`getRoute`, `drawRoute`, `clearRoute`), journey, QR scan and generation, media, payment, fidelity, achievements, network, system UI (scroll, bars hidden, bars style) and exit | `miniapp/src/` (`features/`, `services/`) |
 | Backend addresses | Given by the platform only: `window.__UP_BACKEND_URLS__`, `env`, `UPDATE_CONTEXT` when the backend is registered later. Never in the code | `docs/web-launcher.md`, `miniapp/src/services/backend.ts` |
 | Web launcher | Phone mock and device picker on a computer, fullscreen on a phone or in a narrow window (with a **Plein écran** button where the browser allows it), install on the home screen, web host limits with a clear message | `docs/web-launcher.md`, `miniapp/src/lib/errors.ts` |
 | Realtime | WebSocket route `/api/v1/ws`, **`POST /api/v1/ws-ticket`** (single-use ticket in the cache, what `createWsService` asks for), hub, push example, listening client, **Ping / pong button with the round trip**, works in development behind a Coder URL (Vite proxy with `ws: true`, same-site Origin), demo routes only in development (a production build calls none), tests | `docs/realtime.md`, `api/app/api/routes/realtime.py` |
@@ -55,7 +55,7 @@ Locked versions at the audit. Every package is at its latest release, except the
 
 | Part | Package | Version |
 | --- | --- | --- |
-| miniapp | `@cloudparse/up-miniapps-sdk` | 0.17.0 (latest published) |
+| miniapp | `@cloudparse/up-miniapps-sdk` | 0.18.0 (latest published, 2026-12-01) |
 | miniapp | react, react-dom | 19.3.1 |
 | miniapp | vite, tailwindcss, typescript | 8.3.8, 4.3.5, 7.0.2 |
 | miniapp | maplibre-gl, jotai, lucide-react, biome | 6.19.0, 3.0.2, 1.78.0, 2.6.8 |

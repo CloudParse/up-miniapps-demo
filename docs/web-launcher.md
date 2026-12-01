@@ -19,7 +19,7 @@ People open a mini-app in the Up app on a phone, and also on the Up website (the
 
 You write nothing for this. `<SDKProvider>` of `@cloudparse/up-miniapps-sdk` 0.17.0 reads `window.__UP_RENDER_AS__`, which the launcher sets, and draws the phone mock by itself. Rules:
 
-- Pin the SDK to 0.17.0 or newer (`miniapp/package.json` does). An older SDK draws no mock.
+- Pin the SDK to 0.17.0 or newer (`miniapp/package.json` pins 0.18.0). An older SDK draws no mock.
 - Build with `npm ci` before you upload the bundle. The bundle contains the SDK version of your lock file.
 - Use `h-full` or `100%` for the height of your layout, not `100vh`. In the phone mock the screen is a box smaller than the browser window. `miniapp/src/components/layout/AppShell.tsx` shows how.
 - The `edgeToEdge` prop of `<SDKProvider>` only changes the simulator you get in a plain browser (`npm run dev`).
