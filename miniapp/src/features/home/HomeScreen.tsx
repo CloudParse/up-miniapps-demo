@@ -22,6 +22,7 @@ import {
   PullToRefresh,
   SwipeCarousel,
   type SwipeCarouselItem,
+  useLanguage,
 } from "@cloudparse/up-miniapps-sdk";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useMemo, useState } from "react";
@@ -29,6 +30,23 @@ import { useEffect, useMemo, useState } from "react";
 interface HighlightSlide extends SwipeCarouselItem {
   tab: TabId;
 }
+
+/**
+ * Greeting in the host's language (`useLanguage`, SDK 0.18.0): the shell and the UP web platform
+ * run in French or English and tell the mini-app, at start and on every change.
+ */
+const GREETING = {
+  en: {
+    hello: (name: string) => `Hello ${name}`,
+    pull: "Pull down to refresh your account.",
+    welcome: "Welcome",
+  },
+  fr: {
+    hello: (name: string) => `Bonjour ${name}`,
+    pull: "Tire vers le bas pour actualiser ton compte.",
+    welcome: "Bienvenue",
+  },
+} as const;
 
 async function refreshHome(): Promise<void> {
   await Promise.all([
@@ -42,6 +60,7 @@ export function HomeScreen() {
   const balance = useAtomValue(balanceAtom);
   const context = useAtomValue(contextAtom);
   const setActiveTab = useSetAtom(activeTabAtom);
+  const greeting = GREETING[useLanguage()];
   const backendUrl = getBackendUrl();
   const [activeSlide, setActiveSlide] = useState<string>(
     FEATURE_HIGHLIGHTS[0]?.id ?? "",
@@ -92,8 +111,8 @@ export function HomeScreen() {
     >
       <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
         <ScreenTitle
-          subtitle="Tire vers le bas pour actualiser ton compte."
-          title={greetingName ? `Bonjour ${greetingName}` : "Bienvenue"}
+          subtitle={greeting.pull}
+          title={greetingName ? greeting.hello(greetingName) : greeting.welcome}
         />
 
         <Card className="flex items-center justify-between gap-3" tone="strong">
