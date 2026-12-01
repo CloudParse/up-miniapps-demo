@@ -187,14 +187,16 @@ An admin calls `POST /api/v1/admin/applications` on the Hub (in production, from
 ```json
 {
   "name": "My Mini-App",
-  "description": "What it does",
+  "description": "Ce que fait la mini-app",
+  "descriptionEn": "What it does",
+  "categoryUuids": ["<uuid of a category of the organization>"],
   "httpBackendUrl": "https://api.my-miniapp.example/api/v1",
   "allowedOrigins": ["https://api.my-miniapp.example"],
   "isDarkTheme": true
 }
 ```
 
-Response (`201`): `{ "application": { "uuid": "...", ... }, "clientSecret": "..." }`. `name` must be unique (min 3 characters). A lost secret cannot be read back: an admin calls `POST /api/v1/admin/applications/{uuid}/regenerate-secret`, and you update your environment.
+Response (`201`): `{ "application": { "uuid": "...", ... }, "clientSecret": "..." }`. `name` must be unique (min 3 characters). `description` (French) and `descriptionEn` (English) are required, at most 2000 characters each. `categoryUuids` holds 1 to 5 categories of the organization (`GET /api/v1/admin/categories`). A missing description answers 400 `description_required`, a missing category 400 `category_required`. A lost secret cannot be read back: an admin calls `POST /api/v1/admin/applications/{uuid}/regenerate-secret`, and you update your environment.
 
 ### Getting the credentials
 
