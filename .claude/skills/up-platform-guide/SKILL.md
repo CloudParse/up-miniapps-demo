@@ -19,7 +19,7 @@ How to use this skill:
 - **The Hub** is the Up backend of the organisation. It owns users, sign-in, the mini-app catalogue, push, points and achievements. It signs the user tokens.
 - **The mini-app API** is `api/` here. It owns the mini-app's own data. It checks the Hub's tokens with the Hub's public key.
 - **The platform** is the website `https://up.cloudparse.fr`.
-- **The Studio** is the management area of an organisation. Open it from the top bar entry "Studio". Its pages are under `/o/<organisation>`. Some docs call it the backoffice.
+- **The Studio** is the management area of an organisation. Open it from the top bar entry "Studio". Its pages are under `/org/<organisation>`. Some docs call it the backoffice.
 - **An organisation** has its own Hub, Gitea (code), Coder (workspaces), DEV environment and production.
 
 ## 2. Roles, rights and permissions
