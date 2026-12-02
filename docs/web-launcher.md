@@ -79,6 +79,6 @@ Registered addresses follow one convention: `https://api.<mini-app>.app.<domain>
 
 1. Publish the bundle (button **Déployer le frontend**) and deploy the backend (button **Déployer le backend**).
 2. Open the website as a member: `https://<organisation domain>/org/<organisation>/apps`.
-3. On a computer, check that the phone mock shows. Try both phones of the **Écran** control: Pixel 10 and iPhone 16.
+3. On a computer, check that the phone mock shows. Try each device of the **Écran** control.
 4. On a phone and on a tablet, check the fullscreen display with no mock. Check the exit button.
 5. Open the browser console: a CORS error on an image means the file is not served by your bucket host. Bucket hosts answer with `Access-Control-Allow-Origin: *` for reads.
