@@ -21,7 +21,8 @@ Read `docs/web-launcher.md` first. This skill is the checklist.
 ## What the web host supports
 
 - Works: initialize, context, profile, network, storage and secure storage (memory, per tab), permission request, exit.
-- Accepted, no effect: debug log, scroll config, system bars, haptics.
+- Accepted, no effect: debug log, scroll config, system bars hidden, system bar icon styles, haptics.
+- `navigationBarColor` of `setSystemBarsStyle` colours the browser's navigation bar in the fullscreen display.
 - Not supported: fidelity, location, camera and QR scan, media, payment, achievements, routing, navigation, activity. The answer is `<REQUEST> is not supported by the UP web host`.
 - For each capability you use, decide what the person sees on the website. Use `getErrorMessage` (`miniapp/src/lib/errors.ts`) so the message is clear and in French.
 

@@ -58,7 +58,7 @@ The website answers the bridge requests below. Everything else answers `<REQUEST
 
 | Works | Does nothing (accepted, no effect) | Not supported on the website |
 | --- | --- | --- |
-| `sdk.initialize`, context, user profile, network requests, storage and secure storage (in memory), permissions request (asks the person for this mini-app, then the browser), location and location stream, image pick and save, camera (QR scan), fidelity points (balance, history, spend), achievements (list and by slug), user data in the database, exit | debug log, scroll configuration, system bars, haptics | payment (coming soon, no host handles it yet), routing and navigation, activity |
+| `sdk.initialize`, context, user profile, network requests, storage and secure storage (in memory), permissions request (asks the person for this mini-app, then the browser), location and location stream, image pick and save, camera (QR scan), fidelity points (balance, history, spend), achievements (list and by slug), user data in the database, exit | debug log, scroll configuration, system bars hidden, system bar icon styles (`navigationBarColor` works, see above), haptics | payment (coming soon, no host handles it yet), routing and navigation, activity |
 
 The first location read or camera use asks the person on the website. A refusal answers an error: show a clear message.
 
