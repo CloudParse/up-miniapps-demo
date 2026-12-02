@@ -7,7 +7,7 @@ Paths in this file are relative to the repository root. The absolute paths of th
 ## Stack
 
 - React 19, TypeScript (strict), Vite, Tailwind CSS v4, Jotai, Biome, MapLibre (`maplibre-gl`, `@vis.gl/react-maplibre`).
-- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.18.0 (pinned in `miniapp/package.json`).
+- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.19.0 (pinned in `miniapp/package.json`).
 - Typography: the SDK stylesheet ships the Up font pair. Figtree is the UI font (`font-sans`, the default). Bricolage Grotesque is for display text only (`font-display`: screen titles, section titles, card headlines, dialog titles, avatar initials).
 - Node.js 26 LTS (the SDK declares `engines.node >=26`).
 
@@ -64,7 +64,7 @@ src/
 ├── atoms/              one Jotai atom file per domain (context, boot, navigation, account, greeting, map, eventLog)
 ├── lib/                cn() with registered tokens, errors, loadState, layout (top-bar floor), store
 ├── services/           backend (createApiService), helloService, accountService, shellContext merge
-├── hooks/              useAction (button state), useSdkEvent (ref-stable subscription)
+├── hooks/              useAction (button state), useSdkEvent (ref-stable subscription), useBrowserBarColor (colour of the browser's navigation bar on the Up website, `docs/web-launcher.md`)
 ├── components/
 │   ├── ui/             Button, Card, Badge, Input, Switch, Skeleton, Dialog, SegmentedControl
 │   ├── layout/         AppShell, TopBar, ExitButton, BottomNav, SplashScreen, ErrorScreen, EmptyState, ScreenTitle

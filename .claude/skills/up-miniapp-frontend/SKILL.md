@@ -30,7 +30,7 @@ src/
 ├── components/ui/      Button, Card, Badge, Input, Switch, Skeleton, Dialog, SegmentedControl
 ├── components/layout/  AppShell, TopBar, BottomNav, ExitButton, OverlayInteractive, SplashScreen, ErrorScreen, EmptyState, ScreenTitle
 ├── components/modals/  ConfirmModal
-├── hooks/         useAction (button state), useSdkEvent (event subscription)
+├── hooks/         useAction (button state), useSdkEvent (event subscription), useBrowserBarColor (browser navigation bar colour)
 ├── lib/           cn(), errors, loadState, layout, store
 ├── utils/constants/  brand.ts: token values needed outside className
 ├── dev/           development only: test-user sign-in (cut from production builds)

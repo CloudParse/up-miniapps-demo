@@ -22,6 +22,7 @@ import { HomeScreen } from "@app/features/home/HomeScreen";
 import { MapScreen } from "@app/features/map/MapScreen";
 import { MediaScreen } from "@app/features/media/MediaScreen";
 import { ToolsScreen } from "@app/features/tools/ToolsScreen";
+import { useBrowserBarColor } from "@app/hooks/useBrowserBarColor";
 import { useSdkEvent } from "@app/hooks/useSdkEvent";
 import { getErrorMessage } from "@app/lib/errors";
 import { appStore } from "@app/lib/store";
@@ -169,6 +170,8 @@ function DemoApp() {
   useEffect(() => {
     document.documentElement.dataset.theme = isDark ? "dark" : "light";
   }, [isDark]);
+
+  useBrowserBarColor(isDark, bootState.phase === "ready");
 
   useSdkEvent<unknown>(GlobalEvent.UPDATE_CONTEXT, (data) => {
     setContext((previous: IContextState) => mergeShellContext(previous, data));

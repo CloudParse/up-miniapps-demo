@@ -6,7 +6,7 @@ The architecture and the coding rules are in [`AGENTS.md`](AGENTS.md). This file
 
 ## How the mini-app is shown
 
-- The SDK is pinned to `@cloudparse/up-miniapps-sdk` 0.18.0. Since 0.17.0 the SDK draws the phone mock by itself on the Up web launcher. Do not add an SDK version older than 0.17.0.
+- The SDK is pinned to `@cloudparse/up-miniapps-sdk` 0.19.0. Since 0.17.0 the SDK draws the phone mock by itself on the Up web launcher. Do not add an SDK version older than 0.17.0.
 - On the Up web launcher on a computer, the mini-app runs inside a phone mock. The person picks the device (Pixel, iPhone, tablet) above the app.
 - On the Up web launcher on a phone, there is no mock: the mini-app fills the screen, like in the Up app. The exit button of the mini-app goes back to the list of mini-apps.
 - You change nothing for this. `<SDKProvider>` reads `window.__UP_RENDER_AS__`, which the launcher sets. The `edgeToEdge` prop of `<SDKProvider>` only changes the simulator you get in a plain browser (`npm run dev`).

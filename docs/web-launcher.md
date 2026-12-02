@@ -20,11 +20,27 @@ People open a mini-app in the Up app on a phone, and also on the Up website (the
 You write nothing for this. `<SDKProvider>` of `@cloudparse/up-miniapps-sdk` 0.17.0 reads `window.__UP_RENDER_AS__`, which the launcher sets, and draws the phone mock by itself. Rules:
 
 - Keep this default display. Never set `renderAs` on `<SDKProvider>` unless the mini-app owner asks for it.
-- Pin the SDK to 0.17.0 or newer (`miniapp/package.json` pins 0.18.0). An older SDK draws no mock.
+- Pin the SDK to 0.17.0 or newer (`miniapp/package.json` pins 0.19.0). An older SDK draws no mock.
 - Build with `npm ci` before you upload the bundle. The bundle contains the SDK version of your lock file.
 - Use `h-full` or `100%` for the height of your layout. Never `100vh`, `100dvh` or `h-screen`. In the phone mock the screen is a box smaller than the browser window. `miniapp/src/components/layout/AppShell.tsx` shows how.
 - The `edgeToEdge` and `frame` props of `<SDKProvider>` only change the simulator you get in a plain browser (`npm run dev`).
 - In development, `?frame=0` in the mini-app address removes the simulator phone mock (`miniapp/src/lib/simulatorFrame.ts`). The simulated system bars stay at the window edges. Use it with a window at least 1280 px wide to check a large screen.
+
+## The colour of the browser's navigation bar
+
+On a phone, the browser draws its own navigation bar under the page (Chrome on Android). By default it takes the colours of the Up website. Your mini-app can give its own colour:
+
+```ts
+await sdk.ui.setSystemBarsStyle({ navigationBarColor: "#0f131b" });
+```
+
+- Needs `@cloudparse/up-miniapps-sdk` 0.19.0 or newer.
+- Give the background colour at the bottom of your app, as a hex colour: `#rgb` or `#rrggbb`. Any other value is ignored.
+- Send it after `sdk.initialize()`, and again when your theme changes. `null` gives back the colours of the website.
+- It applies only when the mini-app fills the screen (a phone, a tablet, a narrow window). The phone mock on a computer ignores it.
+- The Up app ignores `navigationBarColor`: there your app already draws behind the system bars. The icon styles (`statusBar`, `navigationBar`) keep working in the Up app.
+- Safari on iPhone has no such bar to colour.
+- The demo does it in `miniapp/src/hooks/useBrowserBarColor.ts`, with the colours of `BRAND_COLORS` (`miniapp/src/utils/constants/brand.ts`). Those mirror `--brand-nav-bg` of `miniapp/src/styles/index.css`: keep the two in sync.
 
 ## How your code runs in the frame
 

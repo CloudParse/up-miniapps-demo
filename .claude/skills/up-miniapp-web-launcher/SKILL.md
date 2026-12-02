@@ -16,6 +16,7 @@ Read `docs/web-launcher.md` first. This skill is the checklist.
 - A computer shows the mock with a device picker. A phone, a tablet (any touch screen) or a window narrower than 600 px shows the app fullscreen, with a **Plein écran** button where the Fullscreen API exists (not in Safari on iPhone: use Add to Home Screen). The exit button is `sdk.ui.exit()`.
 - Layout height is `h-full` or `100%`. Never `100vh`, `100dvh` or `h-screen`.
 - Keep this default display. Never set `renderAs` on `<SDKProvider>` unless the mini-app owner asks for it.
+- Browser navigation bar: send the colour at the bottom of the app with `sdk.ui.setSystemBarsStyle({ navigationBarColor })` (hex, SDK 0.19.0) after `initialize()` and on every theme change. See `docs/web-launcher.md`, "The colour of the browser's navigation bar", and `miniapp/src/hooks/useBrowserBarColor.ts`. The Up app ignores it.
 
 ## What the web host supports
 
