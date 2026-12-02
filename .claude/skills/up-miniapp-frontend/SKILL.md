@@ -184,5 +184,5 @@ Adding a feature:
 
 1. `npm run check:write`, `npm run typecheck`, `npm run build` pass.
 2. The golden path works in the simulator, in dark and light.
-3. Every changed screen works on a phone, a tablet and a large screen, as root `AGENTS.md` section 7.5 describes. Nothing overflows, is cut off or scrolls sideways.
+3. Every changed screen works on a phone, a tablet and a large screen, as root `AGENTS.md` section 7.5 describes. For the large screen, open the app with `?frame=0` in a window at least 1280 px wide. Nothing overflows, is cut off or scrolls sideways.
 4. The mandatory final review of the root `AGENTS.md` (section 7) is done and its findings fixed.

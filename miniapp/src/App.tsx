@@ -72,7 +72,13 @@ const USE_DEV_USERS = import.meta.env.DEV && APP_CONFIG.devToken === "";
 
 function ShellApp() {
   return (
-    <SDKProvider debug={false} edgeToEdge mockJWTToken={APP_CONFIG.devToken}>
+    <SDKProvider
+      debug={false}
+      // Edge to edge needs the phone mock: without it, the app would mount outside the page.
+      edgeToEdge={APP_CONFIG.simulatorFrame}
+      frame={APP_CONFIG.simulatorFrame}
+      mockJWTToken={APP_CONFIG.devToken}
+    >
       <DemoApp />
     </SDKProvider>
   );
@@ -81,7 +87,12 @@ function ShellApp() {
 function TestUserApp() {
   const devSession = useDevSession(true);
   return (
-    <SDKProvider debug={false} edgeToEdge mockJWTToken={devSession.token}>
+    <SDKProvider
+      debug={false}
+      edgeToEdge={APP_CONFIG.simulatorFrame}
+      frame={APP_CONFIG.simulatorFrame}
+      mockJWTToken={devSession.token}
+    >
       {devSession.token !== "" ? (
         <DemoApp />
       ) : (

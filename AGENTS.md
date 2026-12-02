@@ -266,7 +266,7 @@ A task is **not finished** until this review has been done on the whole diff and
 Applies to every change to the screens of `miniapp/` or `plugin/`.
 
 - [ ] `miniapp/`: each changed screen was checked in the simulator on two phones (Pixel 10, iPhone 16) and two tablets (Galaxy Tab S9, iPad Air).
-- [ ] `miniapp/`: each changed screen was checked on a large screen. Reason: the Up website shows the app fullscreen on any touch screen, at any width. To check it, set `frame={false}` on `<SDKProvider>` for the check only, open a browser window at least 1280 px wide, then remove `frame={false}` before committing.
+- [ ] `miniapp/`: each changed screen was checked on a large screen. Reason: the Up website shows the app fullscreen on any touch screen, at any width. To check it, add `?frame=0` to the mini-app address in development and open a browser window at least 1280 px wide. The simulator then draws no phone mock. The app fills the window between the simulated status bar and navigation bar. Turn the bars off in the Simulation Controls to see the whole window. Production ignores `?frame=0`.
 - [ ] `plugin/`: each changed screen was checked on its development page (port `21516`) at three browser widths: 390 px, 820 px and at least 1280 px.
 - [ ] Nothing overflows, is cut off or scrolls sideways at any of these sizes. Text stays readable. Buttons stay reachable.
 - [ ] Layout heights use `h-full` or `100%`. Never `100vh`, `100dvh` or `h-screen`.

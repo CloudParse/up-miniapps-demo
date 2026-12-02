@@ -23,7 +23,8 @@ You write nothing for this. `<SDKProvider>` of `@cloudparse/up-miniapps-sdk` 0.1
 - Pin the SDK to 0.17.0 or newer (`miniapp/package.json` pins 0.18.0). An older SDK draws no mock.
 - Build with `npm ci` before you upload the bundle. The bundle contains the SDK version of your lock file.
 - Use `h-full` or `100%` for the height of your layout. Never `100vh`, `100dvh` or `h-screen`. In the phone mock the screen is a box smaller than the browser window. `miniapp/src/components/layout/AppShell.tsx` shows how.
-- The `edgeToEdge` prop of `<SDKProvider>` only changes the simulator you get in a plain browser (`npm run dev`).
+- The `edgeToEdge` and `frame` props of `<SDKProvider>` only change the simulator you get in a plain browser (`npm run dev`).
+- In development, `?frame=0` in the mini-app address removes the simulator phone mock (`miniapp/src/lib/simulatorFrame.ts`). The simulated system bars stay at the window edges. Use it with a window at least 1280 px wide to check a large screen.
 
 ## How your code runs in the frame
 
