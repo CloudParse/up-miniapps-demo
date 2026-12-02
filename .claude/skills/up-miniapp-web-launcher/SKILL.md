@@ -37,7 +37,7 @@ Read `docs/web-launcher.md` first. This skill is the checklist.
 
 1. Deploy the frontend and the backend from the Studio.
 2. Open the website as a member (not as an admin).
-3. On a computer, check that the phone mock shows. Try both phones of the **Écran** control: Pixel 10 and iPhone 16.
+3. On a computer, check that the phone mock shows. Try every device of the **Écran** control: two phones and two tablets.
 4. On a phone and on a tablet, check that the app fills the screen with no mock. Check the exit button.
 5. Read the browser console. A CORS error on an image or a font is a hosting problem, not a code problem.
 

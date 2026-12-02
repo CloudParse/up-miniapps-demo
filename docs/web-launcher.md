@@ -11,7 +11,7 @@ People open a mini-app in the Up app on a phone, and also on the Up website (the
 
 | Where the person is | What they see |
 | --- | --- |
-| A computer | Your mini-app inside a phone mock. A control **Écran** above the app picks the phone: Pixel 10 or iPhone 16. The choice is kept in the browser and restarts the app. |
+| A computer | Your mini-app inside a phone mock. A control **Écran** above the app picks the device: Pixel 10, iPhone 16, Galaxy Tab S9, iPad Air. The choice is kept in the browser and restarts the app. |
 | A phone, a tablet (any touch screen), or a window narrower than 600 px | No mock. The mini-app fills the whole page, like in the Up app. The exit button of the mini-app (`sdk.ui.exit()`) goes back to the list of mini-apps. |
 | The fullscreen display (a phone, a tablet, or a window narrower than 600 px), in a browser that has the Fullscreen API (Chrome, Brave, Edge, Firefox on Android or on a computer) | A small **Plein écran** button hides the address bar and the browser buttons. It needs a tap. It also shows in a narrow desktop window. |
 | Safari on iPhone | Safari has no fullscreen API for a page. Use **Add to Home Screen** in the share menu: the site then opens without any browser bar. |
