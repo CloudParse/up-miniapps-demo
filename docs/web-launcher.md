@@ -12,16 +12,17 @@ People open a mini-app in the Up app on a phone, and also on the Up website (the
 | Where the person is | What they see |
 | --- | --- |
 | A computer | Your mini-app inside a phone mock. A control **Écran** above the app picks the device: Pixel 10, iPhone 16, Galaxy Tab S9, iPad Air. The choice is kept in the browser and restarts the app. |
-| A phone, or a narrow window | No mock. The mini-app fills the whole page, like in the Up app. The exit button of the mini-app (`sdk.ui.exit()`) goes back to the list of mini-apps. |
-| The fullscreen display (a phone, or a narrow window of any browser), in a browser that has the Fullscreen API (Chrome, Brave, Edge, Firefox on Android or on a computer) | A small **Plein écran** button hides the address bar and the browser buttons. It needs a tap. It also shows in a narrow desktop window. |
+| A phone, a tablet (any touch screen), or a window narrower than 600 px | No mock. The mini-app fills the whole page, like in the Up app. The exit button of the mini-app (`sdk.ui.exit()`) goes back to the list of mini-apps. |
+| The fullscreen display (a phone, a tablet, or a window narrower than 600 px), in a browser that has the Fullscreen API (Chrome, Brave, Edge, Firefox on Android or on a computer) | A small **Plein écran** button hides the address bar and the browser buttons. It needs a tap. It also shows in a narrow desktop window. |
 | Safari on iPhone | Safari has no fullscreen API for a page. Use **Add to Home Screen** in the share menu: the site then opens without any browser bar. |
 | A phone, site added to the home screen | Already without browser bars. The **Plein écran** button is not shown. |
 
 You write nothing for this. `<SDKProvider>` of `@cloudparse/up-miniapps-sdk` 0.17.0 reads `window.__UP_RENDER_AS__`, which the launcher sets, and draws the phone mock by itself. Rules:
 
+- Keep this default display. Never set `renderAs` on `<SDKProvider>` unless the mini-app owner asks for it.
 - Pin the SDK to 0.17.0 or newer (`miniapp/package.json` pins 0.18.0). An older SDK draws no mock.
 - Build with `npm ci` before you upload the bundle. The bundle contains the SDK version of your lock file.
-- Use `h-full` or `100%` for the height of your layout, not `100vh`. In the phone mock the screen is a box smaller than the browser window. `miniapp/src/components/layout/AppShell.tsx` shows how.
+- Use `h-full` or `100%` for the height of your layout. Never `100vh`, `100dvh` or `h-screen`. In the phone mock the screen is a box smaller than the browser window. `miniapp/src/components/layout/AppShell.tsx` shows how.
 - The `edgeToEdge` prop of `<SDKProvider>` only changes the simulator you get in a plain browser (`npm run dev`).
 
 ## How your code runs in the frame
@@ -60,5 +61,6 @@ Registered addresses follow one convention: `https://api.<mini-app>.app.<domain>
 
 1. Publish the bundle (button **Déployer le frontend**) and deploy the backend (button **Déployer le backend**).
 2. Open the website as a member: `https://<organisation domain>/org/<organisation>/apps`.
-3. On a computer, try each device of the **Écran** control. On a phone, check the fullscreen display and the exit button.
-4. Open the browser console: a CORS error on an image means the file is not served by your bucket host. Bucket hosts answer with `Access-Control-Allow-Origin: *` for reads.
+3. On a computer, check that the phone mock shows. Try each device of the **Écran** control.
+4. On a phone and on a tablet, check the fullscreen display with no mock. Check the exit button.
+5. Open the browser console: a CORS error on an image means the file is not served by your bucket host. Bucket hosts answer with `Access-Control-Allow-Origin: *` for reads.

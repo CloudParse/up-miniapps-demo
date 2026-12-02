@@ -13,8 +13,9 @@ Read `docs/web-launcher.md` first. This skill is the checklist.
 
 - The SDK pinned in `miniapp/package.json` must be `@cloudparse/up-miniapps-sdk` 0.17.0 or newer. An older SDK draws no phone mock.
 - Do not draw your own phone frame. `<SDKProvider>` reads `window.__UP_RENDER_AS__` and does it.
-- A computer shows the mock with a device picker. A phone, or a narrow window of any browser, shows the app fullscreen, with a **Plein écran** button where the Fullscreen API exists (not in Safari on iPhone: use Add to Home Screen). The exit button is `sdk.ui.exit()`.
-- Layout height is `h-full` or `100%`, never `100vh`.
+- A computer shows the mock with a device picker. A phone, a tablet (any touch screen) or a window narrower than 600 px shows the app fullscreen, with a **Plein écran** button where the Fullscreen API exists (not in Safari on iPhone: use Add to Home Screen). The exit button is `sdk.ui.exit()`.
+- Layout height is `h-full` or `100%`. Never `100vh`, `100dvh` or `h-screen`.
+- Keep this default display. Never set `renderAs` on `<SDKProvider>` unless the mini-app owner asks for it.
 
 ## What the web host supports
 
@@ -34,8 +35,9 @@ Read `docs/web-launcher.md` first. This skill is the checklist.
 
 1. Deploy the frontend and the backend from the Studio.
 2. Open the website as a member (not as an admin).
-3. Try two devices on a computer. Check the exit button.
-4. Read the browser console. A CORS error on an image or a font is a hosting problem, not a code problem.
+3. On a computer, check that the phone mock shows. Try every device of the **Écran** control: two phones and two tablets.
+4. On a phone and on a tablet, check that the app fills the screen with no mock. Check the exit button.
+5. Read the browser console. A CORS error on an image or a font is a hosting problem, not a code problem.
 
 ## Never
 

@@ -100,7 +100,7 @@ Start:
 ```
 
 Then:
-1. Run the mandatory final review of `AGENTS.md` section 7 on the whole diff.
+1. Run the mandatory final review of `AGENTS.md` section 7 on the whole diff, including 7.5: every changed screen checked on a phone, a tablet and a large screen.
 2. Check the frozen items of `up-miniapp-ci-contract`.
 3. Launch the subagent `up-security-reviewer` on the whole diff (security double check).
 4. Fix every finding. Report both reviews.

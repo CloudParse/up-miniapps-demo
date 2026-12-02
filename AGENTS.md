@@ -258,7 +258,22 @@ A task is **not finished** until this review has been done on the whole diff and
 
 - [ ] No protected file changed and no forbidden action (section 5.1, `up-miniapp-ci-contract` sections 1 and 2).
 - [ ] Every rule of section 3 of `.claude/skills/up-miniapp-ci-contract/SKILL.md` still holds (the deployment CI can still build and publish).
-- [ ] The subagent `up-security-reviewer` (`.claude/agents/up-security-reviewer.md`) was launched on the whole diff, after sections 7.1 to 7.3. Without Claude Code, follow that file as a separate pass.
+- [ ] The subagent `up-security-reviewer` (`.claude/agents/up-security-reviewer.md`) was launched on the whole diff, after sections 7.1 to 7.3 and 7.5. Without Claude Code, follow that file as a separate pass.
 - [ ] Every Blocking finding is fixed and the checks ran again. Should fix findings are fixed or explained.
+
+### 7.5 Responsive display
+
+Applies to every change to the screens of `miniapp/` or `plugin/`.
+
+- [ ] `miniapp/`: each changed screen was checked in the simulator on two phones (Pixel 10, iPhone 16) and two tablets (Galaxy Tab S9, iPad Air).
+- [ ] `miniapp/`: each changed screen was checked on a large screen. Reason: the Up website shows the app fullscreen on any touch screen, at any width. To check it, set `frame={false}` on `<SDKProvider>` for the check only, open a browser window at least 1280 px wide, then remove `frame={false}` before committing.
+- [ ] `plugin/`: each changed screen was checked on its development page (port `21516`) at three browser widths: 390 px, 820 px and at least 1280 px.
+- [ ] Nothing overflows, is cut off or scrolls sideways at any of these sizes. Text stays readable. Buttons stay reachable.
+- [ ] Layout heights use `h-full` or `100%`. Never `100vh`, `100dvh` or `h-screen`.
+- [ ] The default display on the Up website is kept:
+  - A computer shows the mini-app inside the phone mock.
+  - A phone, a tablet or a window narrower than 600 px shows it fullscreen, with no mock.
+  - The Up app never shows a mock.
+  - `renderAs` is never set on `<SDKProvider>` unless the mini-app owner asks for it.
 
 Report the result of the review (findings and fixes), with the security agent's verdict, before declaring the work done.
