@@ -38,6 +38,7 @@ await sdk.ui.setSystemBarsStyle({ navigationBarColor: "#0f131b" });
 - Give the background colour at the bottom of your app, as a hex colour: `#rgb` or `#rrggbb`. Any other value is ignored.
 - Send it after `sdk.initialize()`, and again when your theme changes. `null` gives back the colours of the website.
 - It applies only when the mini-app fills the screen (a phone, a tablet, a narrow window). The phone mock on a computer ignores it.
+- Chrome also uses this colour for its address bar while that bar shows.
 - The Up app ignores `navigationBarColor`: there your app already draws behind the system bars. The icon styles (`statusBar`, `navigationBar`) keep working in the Up app.
 - Safari on iPhone has no such bar to colour.
 - The demo does it in `miniapp/src/hooks/useBrowserBarColor.ts`, with the colours of `BRAND_COLORS` (`miniapp/src/utils/constants/brand.ts`). Those mirror `--brand-nav-bg` of `miniapp/src/styles/index.css`: keep the two in sync.
