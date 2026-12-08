@@ -190,7 +190,7 @@ The workspace writes `~/.claude/settings.json` and `~/.claude.json` at every sta
 
 | Demande | Why |
 |---|---|
-| `git reset --hard`, `--merge` or `--keep`, `git clean`, `git checkout -f`, `git checkout -- <path>`, `git checkout <ref> .`, `git switch -f`, `git restore <path>` or `--worktree`, `git stash drop` or `clear`, `rm`, `rmdir` | They throw work away. |
+| `git reset --hard`, `--merge` or `--keep`, `git clean`, `git checkout -f`, `git checkout -- <path>`, `git checkout <ref> .`, `git switch -f`, `git restore <path>` or `--worktree`, `git stash drop` or `clear`, deleting `.git` | They throw work away. |
 | `git branch -D`, `-d`, `-m`, `-f`, `git tag -d`, `-f`, `git push --delete` or `-d`, `git rebase -i` | They delete or rewrite history. The project hook blocks most of them anyway (it also blocks a delete by `git push origin :branch`). |
 | `npm install <package>`, `npm update`, `npx` without `--no-install`, `uv add`, `uv lock` or `uv sync` with `--upgrade`, `-U`, `-P`, `uv run --with` | A new or changed dependency is where a supply-chain attack enters: its install scripts run with your DEV credentials in reach. It asks when a command names the package. Editing `package.json` or `pyproject.toml` and then running `npm install` or `uv sync` does not ask. |
 | `WebFetch`, `WebSearch`, `curl`, `wget`, `ssh`, `scp`, `nc` | They send what Claude knows to the network, or fetch text that can carry a prompt injection. |
