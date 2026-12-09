@@ -7,7 +7,7 @@ Paths in this file are relative to the repository root. The absolute paths of th
 ## Stack
 
 - React 19, TypeScript (strict), Vite, Tailwind CSS v4, Jotai, Biome. `maplibre-gl` and `@vis.gl/react-maplibre` stay installed for the day a map is asked for (the map screen of the demo repository `up-miniapps-demo` is the example); no screen uses them yet.
-- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.20.0 (pinned in `miniapp/package.json`).
+- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.20.1 (pinned in `miniapp/package.json`).
 - Typography: the SDK stylesheet ships the Up font pair. Figtree is the UI font (`font-sans`, the default). Bricolage Grotesque is for display text only (`font-display`: screen titles, section titles, card headlines, dialog titles, avatar initials).
 - Node.js 26 LTS (the SDK declares `engines.node >=26`).
 

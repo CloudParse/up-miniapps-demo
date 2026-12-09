@@ -26,7 +26,7 @@ The mini-app reads only `VITE_*` variables (`miniapp/.env.template`). Never put 
 
 | Area | Covered | Where |
 | --- | --- | --- |
-| SDK | `@cloudparse/up-miniapps-sdk` 0.20.0 pinned. Boot (`initialize`, context, insets), host language, browser bar colour, exit | `miniapp/src/App.tsx`, `miniapp/src/hooks/` |
+| SDK | `@cloudparse/up-miniapps-sdk` 0.20.1 pinned. Boot (`initialize`, context, insets), host language, browser bar colour, exit | `miniapp/src/App.tsx`, `miniapp/src/hooks/` |
 | UI kit | Button, Card, Badge, Input, Switch, Skeleton, Dialog, SegmentedControl, layout shell | `miniapp/src/components/` |
 | Web launcher | Phone mock on a computer, fullscreen on a phone, web host limits with a clear message | `docs/web-launcher.md`, `miniapp/src/lib/errors.ts` |
 | Coder | Workspace, project console (`up-dev`), one-command start `dev-tools/up-dev.sh start`, ports, `AGENTS.local.md` | `docs/coder.md`, `SETUP.md` |
@@ -39,7 +39,7 @@ Not here, on purpose (see the demo repository): the other SDK capabilities (map,
 
 | Package | Version |
 | --- | --- |
-| `@cloudparse/up-miniapps-sdk` | 0.20.0 |
+| `@cloudparse/up-miniapps-sdk` | 0.20.1 |
 | react, react-dom | 19.3.1 |
 | vite, tailwindcss, typescript | 8.3.8, 4.3.5, 7.0.2 |
 | maplibre-gl, jotai, lucide-react, biome | 6.19.0, 3.0.2, 1.78.0, 2.6.8 |

@@ -1,4 +1,7 @@
-import type { MockUser } from "@cloudparse/up-miniapps-sdk";
+import {
+  MOCK_USER_STORAGE_KEY,
+  type MockUser,
+} from "@cloudparse/up-miniapps-sdk";
 
 // Development only: sign in to the organisation's DEV backend (the "Hub") as one
 // of its test users, then get the scoped token the shell would give this mini-app.
@@ -85,7 +88,7 @@ export async function scopedTokenFor(user: TestUser): Promise<string> {
 // The key under which the SDK simulator remembers the user chosen in "Connected as"
 // for this tab (SDK 0.20.0, README "Simulator users"). A switch reloads the page and
 // the SDK reads it again, so reading it here tells which user the token is for.
-const SDK_MOCK_USER_KEY = "up_sdk_mock_user";
+const SDK_MOCK_USER_KEY = MOCK_USER_STORAGE_KEY;
 
 // The test user the simulator connects as: the one chosen earlier in this tab, else the first.
 export function activeTestUser(): TestUser {
