@@ -55,7 +55,7 @@ npm run dev
 
 ## 2. See it live
 
-In the Coder dashboard, open the app **Mini-app** of your workspace (port 21515). The SDK simulator asks which test user to sign in as: pick one. Every save reloads the page.
+In the Coder dashboard, open the app **Mini-app** of your workspace (port 21515). The SDK simulator connects as the first test user at once. To change user, use "Connected as" in the simulator panel. Every save reloads the page.
 
 The button opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`. It opens only for you, after the Coder sign-in. The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23). Use the button address only.
 

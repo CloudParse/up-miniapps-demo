@@ -1,3 +1,5 @@
+import type { MockUser } from "@cloudparse/up-miniapps-sdk";
+
 // Development only: sign in to the organisation's DEV backend (the "Hub") as one
 // of its test users, then get the scoped token the shell would give this mini-app.
 // Cut out of a production build: App.tsx guards it with the literal import.meta.env.DEV.
@@ -46,8 +48,6 @@ export const TEST_USERS: readonly TestUser[] = DEV
 // The Vite dev server proxies /hub/ to the DEV backend (vite.config.ts).
 const HUB = "/hub/api/v1";
 
-const STORAGE_KEY = "up-demo-dev-user";
-
 async function postJson<T>(
   url: string,
   body: unknown,
@@ -82,23 +82,32 @@ export async function scopedTokenFor(user: TestUser): Promise<string> {
   return scoped.token;
 }
 
-export function savedUser(): TestUser | null {
+// The key under which the SDK simulator remembers the user chosen in "Connected as"
+// for this tab (SDK 0.20.0, README "Simulator users"). A switch reloads the page and
+// the SDK reads it again, so reading it here tells which user the token is for.
+const SDK_MOCK_USER_KEY = "up_sdk_mock_user";
+
+// The test user the simulator connects as: the one chosen earlier in this tab, else the first.
+export function activeTestUser(): TestUser {
+  let stored: string | null = null;
   try {
-    const number = window.sessionStorage.getItem(STORAGE_KEY);
-    return TEST_USERS.find((user) => user.localNumber === number) ?? null;
+    stored = window.sessionStorage.getItem(SDK_MOCK_USER_KEY);
   } catch {
-    return null;
+    // Storage blocked: the SDK falls back to the first user too.
   }
+  return (
+    TEST_USERS.find((user) => mockUserId(user) === stored) ?? TEST_USERS[0]
+  );
 }
 
-export function saveUser(user: TestUser | null): void {
-  try {
-    if (user) {
-      window.sessionStorage.setItem(STORAGE_KEY, user.localNumber);
-    } else {
-      window.sessionStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // Storage blocked: the choice lasts until the page reloads.
-  }
+// `id` of the SDK mock user: the local number, unique among the test users.
+export const mockUserId = (user: TestUser): string => user.localNumber;
+
+// The users of the SDK simulator panel. Only `token` entries are passed in `tokens`.
+export function mockUsersOf(tokens: ReadonlyMap<string, string>): MockUser[] {
+  return TEST_USERS.map((user) => ({
+    id: mockUserId(user),
+    name: `${user.firstName} ${user.lastName}`,
+    token: tokens.get(mockUserId(user)),
+  }));
 }

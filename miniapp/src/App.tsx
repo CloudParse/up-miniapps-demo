@@ -7,8 +7,7 @@ import { ExitButton } from "@app/components/layout/ExitButton";
 import { SplashScreen } from "@app/components/layout/SplashScreen";
 import { TopBar } from "@app/components/layout/TopBar";
 import { APP_CONFIG } from "@app/config/env";
-import { DevUserPicker } from "@app/dev/DevUserPicker";
-import { useDevSession } from "@app/dev/useDevSession";
+import { useDevMockUsers } from "@app/dev/useDevMockUsers";
 import { HomeScreen } from "@app/features/home/HomeScreen";
 import { useBrowserBarColor } from "@app/hooks/useBrowserBarColor";
 import { useSdkEvent } from "@app/hooks/useSdkEvent";
@@ -56,23 +55,27 @@ function ShellApp() {
   );
 }
 
+// The simulator connects as the first test user with no question. "Connected as" in its panel switches user.
 function TestUserApp() {
-  const devSession = useDevSession(true);
+  const devUsers = useDevMockUsers();
   return (
     <SDKProvider
       debug={false}
       edgeToEdge={APP_CONFIG.simulatorFrame}
       frame={APP_CONFIG.simulatorFrame}
-      mockJWTToken={devSession.token}
+      mockUsers={devUsers.users}
     >
-      {devSession.token !== "" ? (
+      {devUsers.ready ? (
         <MiniApp />
-      ) : (
-        <DevUserPicker
-          error={devSession.error}
-          onPick={devSession.signIn}
-          pending={devSession.user}
+      ) : devUsers.error !== "" ? (
+        <ErrorScreen
+          insetTop={0}
+          message={devUsers.error}
+          onExit={() => void sdk.ui.exit()}
+          onRetry={devUsers.retry}
         />
+      ) : (
+        <SplashScreen />
       )}
     </SDKProvider>
   );

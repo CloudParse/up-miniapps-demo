@@ -175,7 +175,7 @@ Adding a feature:
 ## 8. Security
 
 - Everything in `miniapp/` is public. `VITE_*` values are inlined in the bundle: never a key, token or secret.
-- `import.meta.env` is read only in `config/env.ts`. Two exceptions read `import.meta.env.DEV`: `src/dev/devHub.ts` and `App.tsx` (the guard of the test-user picker).
+- `import.meta.env` is read only in `config/env.ts`. Two exceptions read `import.meta.env.DEV`: `src/dev/devHub.ts` and `App.tsx` (the guard of the test users).
 - Dev-only values are blanked when `import.meta.env.PROD`.
 - Never render backend or user text as HTML. No `dangerouslySetInnerHTML`.
 - Never build a URL from user or backend input without validating it (`https:` only, known host).

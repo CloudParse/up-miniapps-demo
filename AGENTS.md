@@ -92,7 +92,7 @@ The full list is in `SETUP.md`. The workspace already cloned the project and ins
 
 By hand: `cd miniapp && npm run dev`.
 
-Then open the app "Mini-app" of the workspace in the Coder dashboard (port `21515`) and pick a test user. The button opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`. The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23). Use the button address only. See `docs/coder.md`.
+Then open the app "Mini-app" of the workspace in the Coder dashboard (port `21515`). The simulator connects as the first test user (change it with "Connected as" in the simulator panel). The button opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`. The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23). Use the button address only. See `docs/coder.md`.
 
 Ports:
 - `21515`: the Vite dev server of `miniapp/`, bound to `0.0.0.0`. It answers 403 to any Host header that is not the Coder port URL, the host of the dashboard button, `DEV_ALLOWED_HOSTS` or a loopback name, IP addresses included (`dev-tools/hostGuard.ts`).

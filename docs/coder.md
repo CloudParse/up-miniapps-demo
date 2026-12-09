@@ -44,7 +44,7 @@ Coder workspace (dev-<organisation>)
 
 - The DEV backend runs in development mode, with test data only. Its tokens are worthless in production.
 - Every mini-app uses the same registration there: `hub.app_uuid` `0d0d0d0d-0000-4000-8000-000000000001`, `hub.client_secret` `mock_secret` (the defaults of `api/configs/config.toml`). They are not secrets: they open nothing outside the DEV backend.
-- 15 test users exist (`miniapp/src/dev/devHub.ts` lists them). The simulator signs in as the one you pick and gets the same 5-minute token the Up app would give your mini-app, renewed every 4 minutes. Change user on the "Mon compte" tab.
+- 15 test users exist (`miniapp/src/dev/devHub.ts` lists them). The simulator connects as the first one and gets the same 5-minute token the Up app would give your mini-app, renewed every 4 minutes. Change user with "Connected as" in the simulator panel.
 
 ## What the workspace gives you
 

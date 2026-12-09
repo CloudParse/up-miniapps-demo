@@ -115,7 +115,7 @@ See the mini-app:
 1. In the Coder dashboard, open the workspace app **Mini-app**. It opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`.
 2. Give only that address (never on the UP development page: it shows the app itself, so print no address there). The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23).
 3. The address is private. It opens only for you, after the Coder sign-in. The app is owner-only.
-4. The SDK simulator shows a phone frame. It asks for a test user. Pick one of the 15 DEV users.
+4. The SDK simulator shows a phone frame. It connects as the first of the 15 DEV users. "Connected as" in the simulator panel switches user.
 5. To change user, open the tab "Compte".
 
 `cloudparse.app` is the apps domain of the production platform, shared by every organisation's Coder.
@@ -192,7 +192,7 @@ The Studio value is the one the platform uses. The display settings of `miniapp.
 | --- | --- |
 | No "Mini-app" app in Coder | The apps domain is off on your organisation's Coder. The app needs it. Ask an admin of the organisation. |
 | Vite says "Blocked request. This host is not allowed" | Add the host to the shell variable `DEV_ALLOWED_HOSTS` (comma separated). Restart `npm run dev`. |
-| API calls fail with 401 | The token is missing, expired or for another mini-app. A call without the SDK client (curl, a hand-written `fetch`) has no token: use `services/`. An expired token: pick the test user again in the tab "Compte". |
+| API calls fail with 401 | The token is missing, expired or for another mini-app. A call without the SDK client (curl, a hand-written `fetch`) has no token: use `services/`. An expired token: reload the page (the simulator renews the token of the connected user every 4 minutes). |
 | API calls fail with 503 "Authentication is not configured" | `api/.env` has no Hub key. Run `up-project-setup`. Restart the API. |
 | `GET /api/v1/resources` shows a resource down | Restart the workspace. Still down? Ask an admin of the organisation. |
 | Where are the secrets in production? | The platform sets them: `HUB_APP_UUID`, `HUB_CLIENT_SECRET`, the Hub key, the service settings. Never in git. |

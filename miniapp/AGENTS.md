@@ -7,14 +7,14 @@ Paths in this file are relative to the repository root. The absolute paths of th
 ## Stack
 
 - React 19, TypeScript (strict), Vite, Tailwind CSS v4, Jotai, Biome. `maplibre-gl` and `@vis.gl/react-maplibre` stay installed for the day a map is asked for (the map screen of the demo repository `up-miniapps-demo` is the example); no screen uses them yet.
-- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.19.0 (pinned in `miniapp/package.json`).
+- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.20.0 (pinned in `miniapp/package.json`).
 - Typography: the SDK stylesheet ships the Up font pair. Figtree is the UI font (`font-sans`, the default). Bricolage Grotesque is for display text only (`font-display`: screen titles, section titles, card headlines, dialog titles, avatar initials).
 - Node.js 26 LTS (the SDK declares `engines.node >=26`).
 
 ```bash
 npm install
 cp .env.template .env      # VITE_BACKEND_URL is empty: no backend yet
-npm run dev                # port 21515: open the workspace app "Mini-app" (../docs/coder.md), runs in the SDK phone simulator (pick a test user)
+npm run dev                # port 21515: open the workspace app "Mini-app" (../docs/coder.md), runs in the SDK phone simulator (connected as the first test user)
 npm run check:write        # Biome: format + lint + organise imports
 npm run typecheck
 npm run build              # up-sdk build: ONE self-contained dist/index.html
@@ -48,7 +48,7 @@ When a backend is asked for:
 Always true, with or without a backend:
 
 - `vite.config.ts` `hostGuard` (`../dev-tools/hostGuard.ts`): the dev server answers 403 to any Host header that is not allowed, IP addresses included (Vite 8 lets IP hosts through `server.allowedHosts`). In a Coder workspace it allows the port URL host of 21515, read from `VSCODE_PROXY_URI`, and the dashboard app host; loopback names and `DEV_ALLOWED_HOSTS` complete the list.
-- Test users (development only): without `VITE_DEV_TOKEN`, the simulator first shows `DevUserPicker` (15 users of the DEV backend, `src/dev/devHub.ts`), then runs the app with the real scoped token of the one picked, renewed every 4 minutes (`useDevSession`). `src/dev/` signs in through the Vite proxy `/hub/` and is cut out of a production build (`import.meta.env.DEV` guards).
+- Test users (development only): without `VITE_DEV_TOKEN`, `App.tsx` gives the 15 users of the DEV backend (`src/dev/devHub.ts`) to `SDKProvider` as `mockUsers`. There is no selection screen: the simulator connects as the first user and its panel "Connected as" switches user (the page reloads). Only the connected user has a real scoped token (5 minutes), renewed every 4 minutes by `useDevMockUsers`. The token of a user is fetched when that user is connected, not before: the SDK reads `mockUsers[].token` as given. `src/dev/` signs in through the Vite proxy `/hub/` and is cut out of a production build (`import.meta.env.DEV` guards).
 - On the Up website the mini-app runs in a phone mock (computer) or fullscreen (phone), and some capabilities are not supported (fidelity, camera, location...). `src/lib/errors.ts` turns the web host answer into a clear message. Details: `docs/web-launcher.md`.
 
 Look signatures up in the SDK README or its `.d.ts`; never guess a method name.
@@ -68,7 +68,7 @@ src/
 ├── main.tsx            entry: SDK stylesheet (ships the Up fonts), Tailwind
 ├── App.tsx             SDKProvider, boot gate, back gesture, exit modal, one home screen
 ├── config/             env.ts (reads import.meta.env, see Rules)
-├── atoms/              one Jotai atom file per domain (context, boot, navigation, devSession, eventLog)
+├── atoms/              one Jotai atom file per domain (context, boot, navigation, eventLog)
 ├── lib/                cn() with registered tokens, errors, loadState, layout (top-bar floor), store
 ├── services/           shellContext merge
 ├── hooks/              useAction (button state), useSdkEvent (ref-stable subscription), useBrowserBarColor (colour of the browser's navigation bar on the Up website, `docs/web-launcher.md`)
@@ -77,7 +77,7 @@ src/
 │   ├── layout/         AppShell, TopBar, ExitButton, SplashScreen, ErrorScreen, EmptyState, ScreenTitle
 │   └── modals/         ConfirmModal (generic); ExitConfirmModal comes from the SDK
 ├── features/           one folder per screen: home
-├── dev/                development-only test user picker (cut out of the production build)
+├── dev/                development-only test users and their tokens (cut out of the production build)
 └── styles/index.css    @theme tokens, dark/light via [data-theme]
 ```
 

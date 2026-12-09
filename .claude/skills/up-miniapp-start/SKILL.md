@@ -42,7 +42,7 @@ Logs and process ids are in `.up-dev/` (git-ignored).
 ## After the start
 
 On the UP development page (the system prompt says so), give no address at all: the page already shows the running app. Say only that it runs, or what failed. Everywhere else, give the user the addresses the script printed, as they are:
-- `Mini-app`: open it to see the mini-app. The SDK simulator asks which test user to sign in as.
+- `Mini-app`: open it to see the mini-app. The SDK simulator connects as the first test user ("Connected as" in its panel changes it).
 - `API`: the API.
 - `Plugin`: the development page of the Studio plugin.
 
