@@ -92,6 +92,16 @@ The SDK's own Claude Code plugin adds the skill `up-miniapp-builder` (SDK signat
 
 Each time `claude` starts, the hook `.claude/hooks/welcome.py` (SessionStart, `startup` only) shows a welcome message. It explains `miniapp/`, `api/` and `plugin/` and asks "What do you want to build for Up?". Claude gets the same text. It plans a first message that describes something to build, and does a concrete task or question directly. Its test: `python3 .claude/hooks/welcome_test.py`.
 
+### Minimal base (story 087.4)
+
+`minimal/` describes the smallest runnable mini-app that can be made from this template: the mini-app only, one empty screen, no `api/`, no `plugin/`. The platform uses it when a person chooses the minimal start, so the agent builds exactly what was asked.
+- `minimal/remove.txt`: the paths of this template that the minimal base does not have, one per line (a folder removes its content). The line `minimal` removes the folder itself.
+- `minimal/overlay/`: files copied over the result, same relative paths. They replace `miniapp.yaml` (the `miniapp` section only), `miniapp/package.json` (same dependencies, shorter `test` script), `miniapp/src/main.tsx`, `App.tsx`, `atoms/navigation.ts` and `features/home/HomeScreen.tsx`.
+- `minimal/apply.sh <copy>`: applies both to a copy of the template (it refuses to change the template itself).
+- `minimal/test.sh`: applies the base to a temporary copy and checks it without npm: removed paths gone, no `api`, `services` or `plugin` section, every `@app/` import resolves.
+- A backend or a plugin is added later by adding its folder and its section of `miniapp.yaml` (`docs/deploy.md`). `up-vibe status` then shows the part.
+- Check after a change of `miniapp/src` (it needs npm and the network): apply the base to a copy, then `cd miniapp && npm ci && npx tsc --noEmit && npm run build`. Done on 2026-12-09.
+
 Sub-project specifics live in `miniapp/AGENTS.md` and `api/AGENTS.md`. When they conflict with this file, the sub-project file wins for its own folder.
 
 ## 3. Quick start
@@ -118,7 +128,7 @@ cd plugin && npm run dev            # terminal 3, only if you work on the plugin
 
 `python -m app` reads `api/.env` itself, with or without `uv run`, from any directory. A variable already set in the shell wins over the file. It equals `uv run --env-file` only for plain values: no `$VAR` expansion, no multi-line values.
 
-Then open the app "Mini-app" of the workspace in the Coder dashboard (port `21515`) and pick a test user. The button opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`. The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23). Use the button address only. See `docs/coder.md`, "Where to open the mini-app".
+Then open the app "Mini-app" of the workspace in the Coder dashboard (port `21515`) and pick a test user. The button opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`. The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23). Use the button address only. See `docs/coder.md`, "Where to open the mini-app". On the UP development page (`up-vibe ask`, story 087.9) Claude prints no address: the page shows the running app, and a printed link opens a useless tab or a login page.
 
 Ports:
 - `21514`: the API, bound to `0.0.0.0` so Coder lists it in "Open ports". It has no Host check: on a laptop network, others can read `/docs`, `/openapi.json` and `GET /api/v1/demo`; authenticated routes still need a Hub token. `SERVER_HOST=127.0.0.1` keeps it local. A deployed container sets `SERVER_HOST=0.0.0.0` itself.

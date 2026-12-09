@@ -28,7 +28,7 @@ Deeper skills of this repository:
 Start:
 1. `dev-tools/up-dev.sh start` from the root starts the API (0.0.0.0:21514), the mini-app (Vite, 21515, sends `/api/` to the API) and the plugin (21516) in the background. Skill `up-miniapp-start`.
 2. By hand instead: `cd api && uv run python -m app`, then `cd miniapp && npm run dev`, each in its own terminal.
-3. Open the workspace app "Mini-app": `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app` (private, after the Coder sign-in). Never give the port URL `https://21515--main--...`. It does not open the mini-app (checked 2026-11-23).
+3. Open the workspace app "Mini-app" (on the UP development page, never print this address: the page shows the app): `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app` (private, after the Coder sign-in). Never give the port URL `https://21515--main--...`. It does not open the mini-app (checked 2026-11-23).
 
 `GET /api/v1/resources` (signed in) tells whether the database, the cache and the bucket answer.
 

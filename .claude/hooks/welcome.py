@@ -25,6 +25,8 @@ CONTEXT = (
     "follow the skill up-miniapp-project, say which parts (miniapp/, api/, plugin/) it touches and plan it with the user. "
     "If it is a concrete task or a question, do it directly. "
     "If it asks to start or run the project, follow the skill up-miniapp-start: run dev-tools/up-dev.sh start at once. "
+    "When the system prompt says the person is on the UP development page, that prompt wins over this message: "
+    "do not plan with the person, decide yourself, and never print an address of the app. "
     "If it is only a greeting, briefly ask again what they want to build for Up."
 )
 

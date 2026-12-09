@@ -1,0 +1,33 @@
+# Paths of the full template that the minimal base does NOT have, one per line, relative to the repository root.
+# A folder removes its whole content. Lines starting with # and blank lines are ignored.
+# Applied by minimal/apply.sh, then the files of minimal/overlay/ are copied over the result.
+api
+plugin
+miniapp/scripts
+miniapp/src/assets/mapStyleDark.json
+miniapp/src/assets/mapStyleLight.json
+miniapp/src/assets/maplibre-gl-worker.bundled.js
+miniapp/src/atoms/account.ts
+miniapp/src/atoms/greeting.ts
+miniapp/src/atoms/map.ts
+miniapp/src/components/layout/BottomNav.tsx
+miniapp/src/config/demo.ts
+miniapp/src/config/tabs.ts
+miniapp/src/features/account
+miniapp/src/features/map
+miniapp/src/features/media
+miniapp/src/features/tools
+miniapp/src/features/home/BackendGreetingCard.tsx
+miniapp/src/features/home/DemoDataCard.tsx
+miniapp/src/features/home/greetingLoader.ts
+miniapp/src/hooks/useDemoLive.ts
+miniapp/src/lib/demoEvents.ts
+miniapp/src/lib/pingClient.ts
+miniapp/src/services/accountService.ts
+miniapp/src/services/backend.ts
+miniapp/src/services/demoService.ts
+miniapp/src/services/helloService.ts
+dev-tools/demoEvents.test.ts
+dev-tools/pingClient.test.ts
+dev-tools/maplibreWorker.test.ts
+minimal

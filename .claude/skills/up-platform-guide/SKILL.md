@@ -113,7 +113,7 @@ cd ~/<repository>/miniapp && npm run dev                         # terminal 2, p
 
 See the mini-app:
 1. In the Coder dashboard, open the workspace app **Mini-app**. It opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`.
-2. Give only that address. The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23).
+2. Give only that address (never on the UP development page: it shows the app itself, so print no address there). The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23).
 3. The address is private. It opens only for you, after the Coder sign-in. The app is owner-only.
 4. The SDK simulator shows a phone frame. It asks for a test user. Pick one of the 15 DEV users.
 5. To change user, open the tab "Compte".

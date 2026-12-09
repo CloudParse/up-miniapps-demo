@@ -227,6 +227,7 @@ The project's own `.claude/settings.json` and its hook (`.claude/hooks/guard.py`
 - The app "Mini-app": `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app`. The address has no agent name.
 - The port URL `https://21515--main--<workspace>--<owner>--<organisation>.cloudparse.app` does not open the mini-app (checked 2026-11-23). Use the button address only.
 - The app "API" (port 21514) and the app "Plugin" (port 21516, the development page of `plugin/`): same URL shape with `api--` and `plugin--`. The three buttons (Mini-app, API, Plugin) hide their ports from "Open ports". The Plugin button needs the plugin running: `up-plugin` (`npm run dev` in `plugin/`), or `dev-tools/up-dev.sh start` from the root (it starts the three parts).
+- On the UP development page Claude prints none of these addresses: the page shows the running app, and a printed link opens a useless tab or a login page (story 087.9).
 - `cloudparse.app` is the apps domain of the production platform, shared by every organisation's Coder.
 - The buttons open only for you, after the Coder sign-in. The apps are owner-only.
 
