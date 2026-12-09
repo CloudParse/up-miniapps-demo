@@ -53,7 +53,7 @@ Also forbidden for these files:
 - `version: 2` is needed for the deployment sections (`api`, `services`, `miniapp`, `plugin`).
 - Never a secret or an environment variable in the file.
 
-### `api/` (backend workflow)
+### `api/` (backend workflow, only with an `api` section: this template has none yet)
 - `api/Dockerfile` stays in the folder `api.dir`. The CI builds it with Kaniko. There is no Docker daemon.
 - The app listens on `SERVER_PORT`. In the `Dockerfile`, keep `ARG API_PORT` and `SERVER_PORT=${API_PORT}`. The CI sets `API_PORT` from `api.port`. Never replace them with a literal port.
 - The route of `api.healthPath` (`/healthz`, `api/app/api/routes/health.py`) must answer 200 without a token. The platform probes it. Never protect, rename or remove it without changing `api.healthPath`.

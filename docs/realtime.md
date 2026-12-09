@@ -1,5 +1,7 @@
 # Realtime: the WebSocket of your API
 
+> State of this template (2026-12-09): it has no backend, so no WebSocket. This guide applies once an `api/` is added. The reference implementation (`api/app/api/routes/realtime.py`, `RealtimeDemo`) is in the demo repository `up-miniapps-demo`.
+
 The API pushes, the mini-app listens. Typical use: a person reacts, the API stores it and tells every other open mini-app. Last audited: 2026-11-25.
 
 ## The pieces

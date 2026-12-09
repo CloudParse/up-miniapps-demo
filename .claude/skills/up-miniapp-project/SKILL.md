@@ -7,9 +7,11 @@ description: Start here for any change in this Up mini-app project. Where things
 
 Read first:
 1. `AGENTS.md` at the root.
-2. The `AGENTS.md` of the folder you change: `api/`, `miniapp/` or `plugin/`.
+2. The `AGENTS.md` of the folder you change: `miniapp/` (and `api/` or `plugin/` once they exist).
 
 Those files are the rules. This skill is the short path through them.
+
+State of this template (2026-12-09): it is the minimal base. It has `miniapp/` only: one empty home screen, no `api/`, no `plugin/`. The sections below that talk about `api/` or `plugin/` apply once the person asks for one. Then create the folder, add its section to `miniapp.yaml`, and follow `up-miniapp-api` (backend) or `docs/plugin.md` (plugin). The full example is the repository `up-miniapps-demo`. Do not add a backend or a plugin nobody asked for.
 
 Deeper skills of this repository:
 - `up-miniapp-ci-contract`: **mandatory for every change**. What the deployment CI relies on and must never change.
@@ -22,15 +24,15 @@ Deeper skills of this repository:
 ## Where things run
 
 - The project runs in its Coder workspace.
-- At each start, the workspace writes `api/.env` (gitignored). It holds `DATABASE_URL`, `CACHE_URL`, `CACHE_KEY_PREFIX`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_BUCKET` and `HUB_PUBLIC_KEY_PATH`.
+- At each start, a workspace of a project that has an `api/` writes `api/.env` (gitignored). It holds `DATABASE_URL`, `CACHE_URL`, `CACHE_KEY_PREFIX`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_BUCKET` and `HUB_PUBLIC_KEY_PATH`.
 - Never print, log or commit those values.
 
 Start:
-1. `dev-tools/up-dev.sh start` from the root starts the API (0.0.0.0:21514), the mini-app (Vite, 21515, sends `/api/` to the API) and the plugin (21516) in the background. Skill `up-miniapp-start`.
-2. By hand instead: `cd api && uv run python -m app`, then `cd miniapp && npm run dev`, each in its own terminal.
+1. `dev-tools/up-dev.sh start` from the root starts the parts that exist in the background: today the mini-app (Vite, 21515). With an `api/` it starts the API (0.0.0.0:21514) first, with a `plugin/` the plugin page (21516). Skill `up-miniapp-start`.
+2. By hand instead: `cd miniapp && npm run dev` (and `cd api && uv run python -m app` first, when an `api/` exists).
 3. Open the workspace app "Mini-app" (on the UP development page, never print this address: the page shows the app): `https://miniapp--<workspace>--<owner>--<organisation>.cloudparse.app` (private, after the Coder sign-in). Never give the port URL `https://21515--main--...`. It does not open the mini-app (checked 2026-11-23).
 
-`GET /api/v1/resources` (signed in) tells whether the database, the cache and the bucket answer.
+With an `api/`: `GET /api/v1/resources` (signed in) tells whether the database, the cache and the bucket answer.
 
 ## Settings of the mini-app (`miniapp.yaml`)
 

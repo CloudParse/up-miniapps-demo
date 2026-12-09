@@ -1,4 +1,4 @@
-# miniapp/AGENTS.md: mini-app (`up-miniapps-demo-miniapp`)
+# miniapp/AGENTS.md: mini-app (`up-miniapps-demo-miniapp`, minimal base)
 
 Read the root `AGENTS.md` first (architecture, security rules, mandatory final review). This file covers the mini-app only.
 
@@ -6,14 +6,14 @@ Paths in this file are relative to the repository root. The absolute paths of th
 
 ## Stack
 
-- React 19, TypeScript (strict), Vite, Tailwind CSS v4, Jotai, Biome, MapLibre (`maplibre-gl`, `@vis.gl/react-maplibre`).
+- React 19, TypeScript (strict), Vite, Tailwind CSS v4, Jotai, Biome. `maplibre-gl` and `@vis.gl/react-maplibre` stay installed for the day a map is asked for (the map screen of the demo repository `up-miniapps-demo` is the example); no screen uses them yet.
 - The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.19.0 (pinned in `miniapp/package.json`).
 - Typography: the SDK stylesheet ships the Up font pair. Figtree is the UI font (`font-sans`, the default). Bricolage Grotesque is for display text only (`font-display`: screen titles, section titles, card headlines, dialog titles, avatar initials).
 - Node.js 26 LTS (the SDK declares `engines.node >=26`).
 
 ```bash
 npm install
-cp .env.template .env      # VITE_BACKEND_URL=/api/v1, proxied by Vite to the API on 127.0.0.1:21514
+cp .env.template .env      # VITE_BACKEND_URL is empty: no backend yet
 npm run dev                # port 21515: open the workspace app "Mini-app" (../docs/coder.md), runs in the SDK phone simulator (pick a test user)
 npm run check:write        # Biome: format + lint + organise imports
 npm run typecheck
@@ -31,24 +31,31 @@ Outside the shell (your browser), `SDKProvider` mounts a **simulator**: a phone 
 1. Wrap the whole tree in `<SDKProvider>`.
 2. Call `sdk.initialize({ isDark })` once. The answer carries `insets` (safe areas) and `env` (including the backend URL the Hub registered for the app). Pass `isDark` here, never in a later `updateContext`.
 3. Store the answer in `contextAtom`. Merge later `GlobalEvent.UPDATE_CONTEXT` pushes into it with `mergeShellContext`; never replace it (the push is partial).
-4. Configure routing with `sdk.config({ routingBackend })` (OSRM), so journeys draw a route in the simulator.
-5. Listen to `UIEvent.BACK_GESTURE` (`handleBack` in `App.tsx`): overlay, then tools sub-page, then home tab, then the exit modal.
-6. A failed boot ends in a visible `ErrorScreen` with a retry and an exit path. Never a silent spinner.
+4. Listen to `UIEvent.BACK_GESTURE` (`handleBack` in `App.tsx`): an open overlay closes first, then the exit modal.
+5. A failed boot ends in a visible `ErrorScreen` with a retry and an exit path. Never a silent spinner.
 
-### Calling the backend
+### Calling a backend (none yet)
 
-- `src/services/backend.ts` builds the client with `createApiService`. The URL comes from the platform first (`window.__UP_BACKEND_URLS__`, then `env.backendUrl`, then an `UPDATE_CONTEXT` event), then from `VITE_BACKEND_URL` in development. Never invent one: a missing backend shows a visible empty state.
-- In development `VITE_BACKEND_URL` is `/api/v1`. `config/env.ts` turns a path into an absolute URL on the page's origin, and the Vite dev server forwards `/api/` to `http://127.0.0.1:21514` (`vite.config.ts`). An absolute URL is called directly.
-- `vite.config.ts` `hostGuard` (`../dev-tools/hostGuard.ts`): the dev server answers 403 to any Host header that is not allowed, IP addresses included (Vite 8 lets IP hosts through `server.allowedHosts`). In a Coder workspace it allows the port URL host of 21515, read from `VSCODE_PROXY_URI`, and the dashboard app host; loopback names are always allowed. `server.host` is `true` (0.0.0.0), so Coder lists the port in "Open ports". The shell variable `DEV_ALLOWED_HOSTS` adds hosts (Vite does not read it from `.env`). See `../docs/coder.md`. `npm test` runs the unit tests of the guard (node's test runner).
-- Requests go through the shell, which attaches the user's token. Never hand-roll `fetch`. The one exception is development tooling: `src/dev/` signs the simulator in as a DEV test user through the Vite proxy `/hub/` (`devHub.ts`), and is cut out of a production build (`import.meta.env.DEV` guards).
-- Test users (development only): without `VITE_DEV_TOKEN`, the simulator first shows `DevUserPicker` (15 users of the DEV backend, `src/dev/devHub.ts`), then runs the app with the real scoped token of the one picked, renewed every 4 minutes (`useDevSession`). `DevUserSwitchCard` on the account screen goes back to the picker. `devHub.ts` reads `import.meta.env.DEV` itself so that the production build drops the list and the password.
-- `src/services/helloService.ts` is the worked example: `GET /api/v1/hello`, wire type, mapping to the UI type in one function. `features/home/BackendGreetingCard.tsx` displays it, `features/home/greetingLoader.ts` loads it into `atoms/greeting.ts`.
-- The realtime demo (`features/tools/RealtimeDemo.tsx`) listens on the WebSocket of the API (`GET /api/v1/ws`, `api/app/api/routes/realtime.py`). The address comes from the platform, like the HTTP one. The button "Envoyer un message à tous" calls `POST /api/v1/demo/broadcast`, and the message comes back through the socket. The home card `DemoDataCard.tsx` is live: `hooks/useDemoLive.ts` listens to `visit_recorded` and `counter_reset` (`lib/demoEvents.ts`), shows the chip "Temps réel : connecté / reconnexion / hors ligne" and reads `GET /api/v1/demo/counters` each time the socket opens. `createWsService` is called with `requireAuth: false`: inside the shell it asks a ticket, in a browser tab it opens the public socket. Details: `docs/realtime.md`.
+This template has no backend and no `services/backend.ts`. Do not add one unless the person asks for data that must live on a server. SDK storage covers local state.
+
+When a backend is asked for:
+
+- Add `api/` (skill `up-miniapp-api`, structure in the demo repository `up-miniapps-demo`), and the `api` section of `miniapp.yaml` (`docs/deploy.md`).
+- Add `src/services/backend.ts` with `createApiService`. The URL comes from the platform first (`window.__UP_BACKEND_URLS__`, then `env.backendUrl`, then an `UPDATE_CONTEXT` event), then from `VITE_BACKEND_URL` in development. Never invent one: a missing backend shows a visible empty state.
+- Set `VITE_BACKEND_URL=/api/v1` in `.env.template`. `vite.config.ts` already forwards `/api/` (WebSocket included) to `127.0.0.1:21514`, where `api/` listens.
+- Requests go through the shell, which attaches the user's token. Never hand-roll `fetch`.
+
+Always true, with or without a backend:
+
+- `vite.config.ts` `hostGuard` (`../dev-tools/hostGuard.ts`): the dev server answers 403 to any Host header that is not allowed, IP addresses included (Vite 8 lets IP hosts through `server.allowedHosts`). In a Coder workspace it allows the port URL host of 21515, read from `VSCODE_PROXY_URI`, and the dashboard app host; loopback names and `DEV_ALLOWED_HOSTS` complete the list.
+- Test users (development only): without `VITE_DEV_TOKEN`, the simulator first shows `DevUserPicker` (15 users of the DEV backend, `src/dev/devHub.ts`), then runs the app with the real scoped token of the one picked, renewed every 4 minutes (`useDevSession`). `src/dev/` signs in through the Vite proxy `/hub/` and is cut out of a production build (`import.meta.env.DEV` guards).
 - On the Up website the mini-app runs in a phone mock (computer) or fullscreen (phone), and some capabilities are not supported (fidelity, camera, location...). `src/lib/errors.ts` turns the web host answer into a clear message. Details: `docs/web-launcher.md`.
 
 Look signatures up in the SDK README or its `.d.ts`; never guess a method name.
 
 ## Resources: read these while you build
+
+The SDK capabilities (map, journeys, QR codes, realtime, storage, haptics, permissions, account, achievements, payment) are not used in this template. Look them up in the SDK Storybook and in the skill `up-miniapp-builder`; the demo repository `up-miniapps-demo` has a working screen for each.
 
 - **Storybook** (live demos of every SDK component and capability): [SDK README, "Storybook" section](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk?activeTab=readme#storybook).
 - **Claude Code plugin** (SDK reference, tested recipes, mandatory mini-app rules, `/new-miniapp` scaffold): it ships inside the npm package. Install it from `node_modules/@cloudparse/up-miniapps-sdk/claude-plugin` (step 4 of the root `SETUP.md`); reinstall it after every SDK upgrade.
@@ -58,21 +65,20 @@ Look signatures up in the SDK README or its `.d.ts`; never guess a method name.
 
 ```text
 src/
-├── main.tsx            entry: SDK stylesheet (ships the Up fonts), Tailwind, maplibre worker
-├── App.tsx             SDKProvider, boot gate, back-gesture ladder, tab shell, exit modal
-├── config/             env.ts (reads import.meta.env, see Rules), tabs, demo data (POIs, feature highlights)
-├── atoms/              one Jotai atom file per domain (context, boot, navigation, account, greeting, map, eventLog)
+├── main.tsx            entry: SDK stylesheet (ships the Up fonts), Tailwind
+├── App.tsx             SDKProvider, boot gate, back gesture, exit modal, one home screen
+├── config/             env.ts (reads import.meta.env, see Rules)
+├── atoms/              one Jotai atom file per domain (context, boot, navigation, devSession, eventLog)
 ├── lib/                cn() with registered tokens, errors, loadState, layout (top-bar floor), store
-├── services/           backend (createApiService), helloService, accountService, shellContext merge
+├── services/           shellContext merge
 ├── hooks/              useAction (button state), useSdkEvent (ref-stable subscription), useBrowserBarColor (colour of the browser's navigation bar on the Up website, `docs/web-launcher.md`)
 ├── components/
 │   ├── ui/             Button, Card, Badge, Input, Switch, Skeleton, Dialog, SegmentedControl
-│   ├── layout/         AppShell, TopBar, ExitButton, BottomNav, SplashScreen, ErrorScreen, EmptyState, ScreenTitle
+│   ├── layout/         AppShell, TopBar, ExitButton, SplashScreen, ErrorScreen, EmptyState, ScreenTitle
 │   └── modals/         ConfirmModal (generic); ExitConfirmModal comes from the SDK
-├── features/           one folder per tab: home, map, tools, media, account
-├── styles/index.css    @theme tokens, dark/light via [data-theme]
-└── assets/             local map styles (mapStyleDark.json, mapStyleLight.json), maplibre-gl-worker.bundled.js
-scripts/generate-map-style.js   regenerates the two map styles from the CloudParse base style
+├── features/           one folder per screen: home
+├── dev/                development-only test user picker (cut out of the production build)
+└── styles/index.css    @theme tokens, dark/light via [data-theme]
 ```
 
 ### Adding a feature
@@ -80,13 +86,12 @@ scripts/generate-map-style.js   regenerates the two map styles from the CloudPar
 1. Put the screen under `features/<area>/` and reuse the layout and ui primitives.
 2. Requests go through `services/`: one service per backend resource, wire type and mapping to the UI type in that file only.
 3. State that must survive tab switches goes in an atom in `atoms/`, as a `LoadState` (`idle | loading | ready | error`), loaded once by a loader function.
-4. Expose it from a tab or a tool sub-page. Add a `FEATURE_HIGHLIGHTS` entry only for a headline feature.
+4. Expose it from the home screen or a new screen reached through `atoms/navigation.ts`. A bottom navigation is not there: add one only when there are several top-level screens.
 5. Run `npm run check:write`, `npm run typecheck`, `npm run build`, then walk the golden path in the simulator.
 
 ## Rules
 
-- **Insets**: each bar applies the inset of its own edge (`TopBar` with `topBarPaddingTop`, `BottomNav` with `insetBottom`), never the root. `AppShell` applies only left and right insets. The map screen is the one screen that goes fullscreen under both bars.
-- **Map screen**: no push-down `TopBar` (`App.tsx` skips it on the map tab); it renders `<TopBar floating>`. Anything drawn over the map clears the measured header height (`headerClearance` in `MapScreen.tsx`), never a guessed constant.
+- **Insets**: each bar applies the inset of its own edge (`TopBar` with `topBarPaddingTop`, a bottom bar with `insetBottom`), never the root. `AppShell` applies only left and right insets.
 - **Dialogs**: `components/ui/dialog.tsx` portals into `usePhoneContainer()` from the SDK and centres with `left-1/2 top-1/2` plus a translate. Never a viewport unit, never `document.body`.
 - **Exit**: the top-left `ExitButton` opens the SDK's `ExitConfirmModal`; only its confirm calls `sdk.ui.exit()`. Sub-pages use a ChevronLeft back button.
 - **Layout**: `h-full`, never `h-screen` or `100dvh` (the simulator mounts the app in a scaled box). Scrollbars are hidden app-wide.
@@ -96,8 +101,7 @@ scripts/generate-map-style.js   regenerates the two map styles from the CloudPar
 - **State**: Jotai, implicit default store (`lib/store.ts` reaches it outside React), one atoms file per domain, derived state as read-only `atom((get) => ...)`. Loads are cached in atoms once; only a pull-to-refresh forces a reload.
 - **Props**: a named, exported `interface FooProps`. No `React.FC`. `unknown`, never `any`.
 - **No `window.alert` / `confirm`**: use `Dialog` / `ConfirmModal`. Never render backend or user text as HTML.
-- **Payment demo**: enabled only in the simulator (`useIsMocked`). A real payment request charges a card.
-- **QR codes** go through `features/media/qrCodeCache.ts` (`sdk.qrCode.generate`), never a local QR library.
+- **QR codes** go through `sdk.qrCode.generate`, never a local QR library.
 - **Environment variables**: declared in `src/vite-env.d.ts` and `.env.template`, read only in `config/env.ts`. Two exceptions read `import.meta.env.DEV`: `src/dev/devHub.ts` and `App.tsx`. Both guard the development tooling. Dev-only values are blanked when `import.meta.env.PROD`.
 - **Imports** use the `@app/*` alias. Biome sorts imports and keys: run `npm run check:write` before committing.
 - **Dependencies**: add one only when the SDK, React or the platform cannot do the job.

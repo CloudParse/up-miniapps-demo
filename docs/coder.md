@@ -1,5 +1,7 @@
 # How the project runs in a Coder workspace
 
+> State of this template (2026-12-09): the project has `miniapp/` only. The parts of this guide about `api/` (21514), `plugin/` (21516), `api/.env` and the database, cache and bucket apply once an `api/` or a `plugin/` is added. A workspace without them starts the mini-app alone.
+
 Your organisation's Coder (`https://coder.<organisation>.<domain>`) gives you one workspace per mini-app you are a member of. It is a remote Linux machine with VS Code in the browser, a terminal and Claude Code. `SETUP.md` lists the commands.
 
 ## The big picture

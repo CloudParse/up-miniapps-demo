@@ -5,6 +5,8 @@ description: Backend guide for api/. MVC by default, Hub token checks, public/au
 
 # Up mini-app API
 
+> State of this template (2026-12-09): `api/` does not exist. This skill is the guide for adding one when the person asks for a backend. Take the structure (`api/app/`, `api/tests/`, `api/Dockerfile`, `api/AGENTS.md`, `api/configs/config.toml`) from the demo repository `up-miniapps-demo`, add the `api` section (and `services` if needed) to `miniapp.yaml`, then follow this skill.
+
 How to use this skill:
 - `api/AGENTS.md` holds the rules. This skill shows how to apply them.
 - Copy the patterns of this repository. Do not invent a new one.

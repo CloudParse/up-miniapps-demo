@@ -96,7 +96,7 @@ The platform creates, once:
 
 At each start, the workspace:
 1. clones the repository (the first time);
-2. writes `api/.env`: DEV database, cache, bucket and Hub public key;
+2. writes `api/.env` when the project has an `api/`: DEV database, cache, bucket and Hub public key;
 3. installs the dependencies;
 4. installs the SDK's Claude Code plugin.
 

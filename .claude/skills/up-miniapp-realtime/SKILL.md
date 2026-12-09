@@ -5,6 +5,8 @@ description: Realtime in an Up mini-app. The API pushes over a WebSocket, the mi
 
 # Up realtime
 
+> State of this template (2026-12-09): it has no backend, so no WebSocket. This skill applies once an `api/` is added (skill `up-miniapp-api`). The reference implementation is in the demo repository `up-miniapps-demo`.
+
 Status: draft. Source of truth: `docs/realtime.md`. Last audited 2026-11-25.
 
 ## Shape

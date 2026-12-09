@@ -5,6 +5,8 @@ description: Frontend guide for miniapp/. Stack, folders, Jotai state (atoms, Lo
 
 # Up mini-app frontend
 
+> State of this template (2026-12-09): it has no backend. `services/backend.ts`, `helloService.ts`, the greeting atom and loader, and `BackendGreetingCard` below are the pattern to follow once a backend is added, not files that exist now. The home screen is one empty screen.
+
 How to use this skill:
 - `miniapp/AGENTS.md` holds the rules. This skill shows how to apply them.
 - Copy the patterns of this repository. Do not invent a new one.
@@ -22,13 +24,13 @@ How to use this skill:
 
 ```text
 src/
-├── App.tsx        SDKProvider, boot gate, back-gesture ladder, tabs, exit modal
-├── config/        env.ts (reads import.meta.env, see section 8), tabs, demo data
+├── App.tsx        SDKProvider, boot gate, back gesture, exit modal
+├── config/        env.ts (reads import.meta.env, see section 8)
 ├── atoms/         one file per domain, LoadState atoms
 ├── services/      one file per backend resource: wire type, mapping, fetch
 ├── features/<area>/  screens, their small components, their loader functions
 ├── components/ui/      Button, Card, Badge, Input, Switch, Skeleton, Dialog, SegmentedControl
-├── components/layout/  AppShell, TopBar, BottomNav, ExitButton, OverlayInteractive, SplashScreen, ErrorScreen, EmptyState, ScreenTitle
+├── components/layout/  AppShell, TopBar, ExitButton, OverlayInteractive, SplashScreen, ErrorScreen, EmptyState, ScreenTitle
 ├── components/modals/  ConfirmModal
 ├── hooks/         useAction (button state), useSdkEvent (event subscription), useBrowserBarColor (browser navigation bar colour)
 ├── lib/           cn(), errors, loadState, layout, store
@@ -140,7 +142,7 @@ Adding a feature:
 1. Service in `services/` (wire type, mapping, fetch).
 2. Atom in `atoms/` and a loader in `features/<area>/`.
 3. Screen and small components in `features/<area>/`, built from `ui` and `layout`.
-4. Expose it from a tab (`config/tabs.ts`) or a tool sub-page.
+4. Expose it from the home screen or a new screen reached through `atoms/navigation.ts`. This template has no tabs and no bottom navigation: add them only when there are several top-level screens.
 5. `npm run check:write && npm run typecheck && npm run build`, then walk the path in the simulator.
 
 ## 6. Styling
@@ -160,14 +162,14 @@ Adding a feature:
   3. Merge each later `GlobalEvent.UPDATE_CONTEXT` with `mergeShellContext`. Never replace the context: the push is partial.
   4. Call `sdk.config({ routingBackend })`.
   5. A failed boot shows `ErrorScreen` with a retry and an exit.
-- **Back gesture**: `UIEvent.BACK_GESTURE` closes an overlay, then a sub-page, then goes to the home tab, then opens the exit modal.
+- **Back gesture**: `UIEvent.BACK_GESTURE` closes an overlay, then a sub-page, then opens the exit modal.
 - **Exit**: `ExitButton` opens the SDK `ExitConfirmModal`. Only its confirm calls `sdk.ui.exit()`.
-- **Insets**: each bar applies its own edge (`TopBar` top, `BottomNav` bottom). `AppShell` applies left and right only.
+- **Insets**: each bar applies its own edge (`TopBar` top, a bottom bar bottom). `AppShell` applies left and right only.
 - **Height**: `h-full`, never `h-screen` or `100dvh`.
 - **Dialogs and sheets** portal into `usePhoneContainer()` of the SDK. Centre them with `left-1/2 top-1/2` and a translate. Never `document.body`, never a viewport unit.
 - **Touch only**: no `hover:`, `focus:` or `active:` variants.
 - **No `window.alert` or `confirm`**: use `Dialog` or `ConfirmModal`.
-- **QR codes**: `sdk.qrCode.generate` through `features/media/qrCodeCache.ts`.
+- **QR codes**: `sdk.qrCode.generate`.
 - **Payment**: enabled only in the simulator (`useIsMocked`). A real request charges a card.
 
 ## 8. Security

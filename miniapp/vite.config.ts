@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEV_PORT = 21515;
 // The slug of the Coder app "Mini-app" of the workspace template (templates/org-miniapp, coder_app.miniapp).
 const DEV_APP_SLUG = "miniapp";
-// The demo API (../api/configs/config.toml, server.port).
+// Where the API of a mini-app that has one listens (../api/configs/config.toml, server.port).
 const BACKEND_ORIGIN = "http://127.0.0.1:21514";
 // The organisation's DEV backend (the Hub), as reached from a Coder workspace. The
 // test-user picker (src/dev/) signs in through /hub/. DEV_HUB_ORIGIN (a shell

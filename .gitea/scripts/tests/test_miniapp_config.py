@@ -118,10 +118,11 @@ class ParseTest(unittest.TestCase):
     def test_the_template_file_once_filled_plans_the_sections_it_has(self) -> None:
         config = mc.load(ROOT / "miniapp.yaml")
         config["uuid"] = "5b5101d1-0f4c-4b7e-9a35-2d6f1f0c7a11"
-        self.assertEqual(mc.plan(config, "backend"), "run")
+        # The template is the minimal base: the mini-app section only.
+        self.assertTrue(mc.plan(config, "backend").startswith("skip"))
         self.assertEqual(mc.plan(config, "frontend"), "run")
-        self.assertEqual(mc.plan(config, "plugin"), "run")
-        self.assertEqual(mc.get(config, "plugin.dir"), "plugin")
+        self.assertTrue(mc.plan(config, "plugin").startswith("skip"))
+        self.assertEqual(mc.get(config, "miniapp.dir"), "miniapp")
 
     def test_invalid_utf8_is_refused(self) -> None:
         path = ROOT / ".gitea" / "scripts" / "tests" / "_bad_utf8.yaml"

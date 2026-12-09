@@ -1,8 +1,10 @@
 # The Studio plugin (`plugin/`)
 
+> State of this template (2026-12-09): `plugin/` does not exist here. The paths below are those of the demo repository `up-miniapps-demo`.
+
 A plugin is the admin page of your mini-app. It is shown in the Studio (the organisation's administration site), in the "Plugin" tab of the mini-app. Admins use it to read or change the data of the mini-app.
 
-The template ships a small working plugin. It shows the three things you need:
+The demo repository ships a small working plugin. It shows the three things you need:
 - how a page calls the API of the mini-app;
 - how the plugin reaches PostgreSQL, the cache and the bucket (through the API);
 - how the plugin is built, published and run in development.

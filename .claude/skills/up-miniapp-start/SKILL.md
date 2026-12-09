@@ -1,6 +1,6 @@
 ---
 name: up-miniapp-start
-description: Start, stop, restart or check the development servers of this project (the API, the mini-app and the plugin) with one command. Use it at once when the user asks to start, run, launch or restart the project, the app, the API, the front end or the plugin, or asks whether they run, in any wording ("start everything", "lance le projet", "démarre tout", "relance l'API", "ça tourne ?").
+description: Start, stop, restart or check the development servers of this project (the mini-app, and the API and plugin when the project has them) with one command. Use it at once when the user asks to start, run, launch or restart the project, the app, the API, the front end or the plugin, or asks whether they run, in any wording ("start everything", "lance le projet", "démarre tout", "relance l'API", "ça tourne ?").
 ---
 
 # Start the project
@@ -16,7 +16,7 @@ dev-tools/up-dev.sh start
 ```
 
 What `up-dev.sh start` does:
-- starts `api/` (port 21514), then `miniapp/` (port 21515), then `plugin/` (port 21516), each in the background;
+- starts `miniapp/` (port 21515) in the background. A project that has an `api/` (port 21514, started first) or a `plugin/` (port 21516) gets them too;
 - installs missing dependencies first (`uv sync`, `npm ci`);
 - waits until each part answers;
 - prints the address of each part.
