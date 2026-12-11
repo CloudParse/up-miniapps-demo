@@ -35,6 +35,7 @@ src/
 ├── hooks/         useAction (button state), useSdkEvent (event subscription), useBrowserBarColor (browser navigation bar colour)
 ├── lib/           cn(), errors, loadState, layout, store
 ├── utils/constants/  brand.ts: token values needed outside className
+├── widgets/       the widget bundle, separate from the app: no atom, no bridge, no network (docs/widgets.md)
 ├── dev/           development only: test-user sign-in (cut from production builds)
 └── styles/index.css  @theme tokens, dark and light
 ```

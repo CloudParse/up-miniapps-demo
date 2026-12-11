@@ -1,0 +1,14 @@
+.welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 16px;
+}
+
+.welcome p {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.7;
+}

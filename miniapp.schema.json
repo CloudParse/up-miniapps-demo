@@ -16,7 +16,7 @@
         1,
         2
       ],
-      "description": "Version of this format. 1: identity and display only (the project cannot be deployed). 2: adds api, services, miniapp and plugin."
+      "description": "Version of this format. 1: identity and display only (the project cannot be deployed). 2: adds api, services, miniapp, plugin and widgets."
     },
     "uuid": {
       "type": "string",
@@ -182,6 +182,32 @@
           "description": "The ES module (.js or .mjs), relative to out."
         }
       }
+    },
+    "widgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The widgets of the mini-app. Omit when there are none. Published as the widget.base64.gz and the widgets.json that `up-sdk build-widgets` writes in out.",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "pattern": "^(?!-)(?!(?:\\.{1,2}|\\.git|dist-ci)(?:/|$))[A-Za-z0-9._-]+(?:/(?!-)(?!(?:\\.{1,2}|\\.git|dist-ci)(?:/|$))[A-Za-z0-9._-]+)*$",
+          "default": "miniapp",
+          "description": "Folder of widgets.json."
+        },
+        "build": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "default": "npm ci && npm run build:widgets",
+          "description": "Shell command run in dir to build. It runs with a scrubbed environment, which is not a security boundary (see docs/deploy.md)."
+        },
+        "out": {
+          "type": "string",
+          "pattern": "^(?!-)(?!(?:\\.{1,2}|\\.git|dist-ci)(?:/|$))[A-Za-z0-9._-]+(?:/(?!-)(?!(?:\\.{1,2}|\\.git|dist-ci)(?:/|$))[A-Za-z0-9._-]+)*$",
+          "default": "dist",
+          "description": "Build output folder, relative to dir."
+        }
+      }
     }
   },
   "dependentRequired": {
@@ -222,6 +248,11 @@
             {
               "required": [
                 "plugin"
+              ]
+            },
+            {
+              "required": [
+                "widgets"
               ]
             }
           ]

@@ -61,7 +61,7 @@ The button opens `https://miniapp--<workspace>--<owner>--<organisation>.cloudpar
 
 ## 3. Deploy to production
 
-`miniapp.yaml` is a deployable `version: 2` file with the `miniapp` section only. Commit, push, then press **Déployer le frontend** in the platform. When you add an `api/` or a `plugin/`, add its section to `miniapp.yaml` and press **Déployer le backend** or **Déployer le plugin**. A part with no section has nothing to deploy: its workflow ends green and builds nothing. 
+`miniapp.yaml` is a deployable `version: 2` file with the `miniapp` and `widgets` sections. Commit, push, then press **Déployer le frontend** and **Déployer les widgets** in the platform. When you add an `api/` or a `plugin/`, add its section to `miniapp.yaml` and press **Déployer le backend** or **Déployer le plugin**. A part with no section has nothing to deploy: its workflow ends green and builds nothing. 
 
 ## 4. Start Claude Code
 

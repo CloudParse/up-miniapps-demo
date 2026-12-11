@@ -6,7 +6,7 @@ multi-line string, a quoted key, a backslash escape, a tab, any control characte
 U+0085, U+2028 and U+2029). A file that is not valid makes the run FAIL; it is never read as "nothing to do".
 
 Usage: miniapp_config.py validate [--file miniapp.yaml]
-       miniapp_config.py plan --target backend|frontend|plugin [--file miniapp.yaml]
+       miniapp_config.py plan --target backend|frontend|plugin|widgets [--file miniapp.yaml]
            prints `run`, or `skip <reason>` when the section of that target is absent;
            an invalid file exits with an error
        miniapp_config.py get <dotted.key> [--file miniapp.yaml]   (prints the value; a list prints one item per line)
@@ -44,14 +44,17 @@ SECTION_KEYS: dict[str, tuple[str, ...]] = {
     "services": SERVICES,
     "miniapp": ("dir", "build", "out"),
     "plugin": ("dir", "build", "out", "file"),
+    "widgets": ("dir", "build", "out"),
 }
+# The keys of a section that may be omitted: the platform (up/backend) fills the same values.
+SECTION_DEFAULTS = {"widgets": {"dir": "miniapp", "build": "npm ci && npm run build:widgets", "out": "dist"}}
 TOP_LEVEL_KEYS = (
     "version", "uuid", "slug", "name", "description", "logo", "darkTheme", "deviceTypes",
     *SECTION_KEYS,
 )
 # Keys of older files that are read and ignored, never refused. The shell computes the card gradient from the logo.
 LEGACY_KEYS = ("cardStyle",)
-SECTION_OF_TARGET = {"backend": "api", "frontend": "miniapp", "plugin": "plugin"}
+SECTION_OF_TARGET = {"backend": "api", "frontend": "miniapp", "plugin": "plugin", "widgets": "widgets"}
 TARGETS = tuple(SECTION_OF_TARGET)
 MAX_DESCRIPTION = 2000
 
@@ -349,6 +352,10 @@ def validate(config: dict[str, Any]) -> None:
     for name in ("miniapp", "plugin"):
         if name in config:
             _check_build(name, _section(config, name, SECTION_KEYS[name]))
+    if "widgets" in config:
+        section = _section(config, "widgets", ())
+        config["widgets"] = {**SECTION_DEFAULTS["widgets"], **{key: value for key, value in section.items() if value not in (None, "")}}
+        _check_build("widgets", config["widgets"])
     if "plugin" in config:
         _check_path("plugin", "file", config["plugin"]["file"], JS_FILE)
 

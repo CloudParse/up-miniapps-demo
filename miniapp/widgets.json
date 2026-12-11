@@ -1,0 +1,15 @@
+{
+  "entry": "widget.html",
+  "widgets": [
+    {
+      "id": "welcome",
+      "name": { "fr": "Bienvenue", "en": "Welcome" },
+      "description": {
+        "fr": "Un mot d'accueil de la mini-app",
+        "en": "A greeting from the mini-app"
+      },
+      "sizes": ["small", "medium"],
+      "surfaces": ["home", "chat"]
+    }
+  ]
+}

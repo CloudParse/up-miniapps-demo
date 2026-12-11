@@ -102,7 +102,7 @@ class ParseTest(unittest.TestCase):
         mc.validate(config)
         self.assertEqual(config["uuid"], mc.PLACEHOLDER_UUID)
         self.assertEqual(config["deviceTypes"], ["PHONE", "WEB"])
-        for target in ("backend", "frontend", "plugin"):
+        for target in ("backend", "frontend", "plugin", "widgets"):
             with self.subTest(target), self.assertRaisesRegex(mc.ConfigError, "placeholder of the template"):
                 mc.plan(config, target)
 
@@ -118,10 +118,11 @@ class ParseTest(unittest.TestCase):
     def test_the_template_file_once_filled_plans_the_sections_it_has(self) -> None:
         config = mc.load(ROOT / "miniapp.yaml")
         config["uuid"] = "5b5101d1-0f4c-4b7e-9a35-2d6f1f0c7a11"
-        # The template is the minimal base: the mini-app section only.
+        # The template is the minimal base: the mini-app and its example widget.
         self.assertTrue(mc.plan(config, "backend").startswith("skip"))
         self.assertEqual(mc.plan(config, "frontend"), "run")
         self.assertTrue(mc.plan(config, "plugin").startswith("skip"))
+        self.assertEqual(mc.plan(config, "widgets"), "run")
         self.assertEqual(mc.get(config, "miniapp.dir"), "miniapp")
 
     def test_invalid_utf8_is_refused(self) -> None:
@@ -216,6 +217,15 @@ class ValidateTest(unittest.TestCase):
         self.assertEqual(mc._format(None), "")
 
 
+class WidgetsDefaultsTest(unittest.TestCase):
+    def test_omitted_keys_take_the_defaults_of_the_platform(self) -> None:
+        config = mc.parse(BASE + "widgets:\n  out: build\n")
+        mc.validate(config)
+        self.assertEqual(mc.get(config, "widgets.dir"), "miniapp")
+        self.assertEqual(mc.get(config, "widgets.build"), "npm ci && npm run build:widgets")
+        self.assertEqual(mc.get(config, "widgets.out"), "build")
+
+
 class SchemaParityTest(unittest.TestCase):
     """The hand-written validator and the JSON schema must accept and refuse the same files."""
 
@@ -238,6 +248,8 @@ class SchemaParityTest(unittest.TestCase):
             BASE + "api:\n  dir: api\n  port: 8000\nservices:\n  postgres: true\n",
             BASE + "plugin:\n  dir: p\n  build: b\n  out: dist\n  file: a.mjs\n",
             BASE + "miniapp:\n  dir: m\n  build: b\n  out: dist\n",
+            BASE + "widgets:\n  dir: m\n  build: b\n  out: dist\n",
+            BASE + "widgets:\n  dir: m\n",
             BASE + "darkTheme: null\ndeviceTypes: [PHONE, TV]\nlogo: assets/logo.webp\n",
             BASE + "cardStyle: navy\n",
             BASE + "cardStyle: pink\n",
@@ -255,6 +267,9 @@ class SchemaParityTest(unittest.TestCase):
             BASE + "services:\n  postgres: true\n",
             BASE + "plugin:\n  dir: p\n  build: b\n  out: dist\n  file: a.zip\n",
             BASE + "miniapp:\n  dir: m\n  out: dist\n",
+            BASE + "widgets:\n  dir: ../x\n",
+            BASE + "widgets:\n  dir: m\n  file: a.mjs\n",
+            BASE.replace("version: 2", "version: 1") + "widgets:\n  dir: m\n",
             BASE + "extra: 1\n",
             BASE + "deviceTypes: [PHONE, PHONE]\n",
             BASE + "logo: a.png\n",

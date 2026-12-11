@@ -17,6 +17,9 @@ MINIAPP = {"miniapp": {"dir": "miniapp", "out": "dist"}}
 PLUGIN = {"plugin": {"dir": "plugin", "out": "dist", "file": "plugin.mjs"}}
 
 
+WIDGETS = {"widgets": {"dir": "miniapp", "out": "dist"}}
+
+
 class BundleTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -37,6 +40,40 @@ class BundleTest(unittest.TestCase):
     def write_miniapp_file(self, data: bytes) -> None:
         (self.root / "miniapp/dist").mkdir(parents=True, exist_ok=True)
         (self.root / "miniapp/dist/index.base64.gz").write_bytes(data)
+
+    def make_widgets(self, html: bytes = b"<html>w</html>", manifest: str = '{\n "manifestVersion": 1\n}') -> bytes:
+        """What `up-sdk build-widgets` writes."""
+        (self.root / "miniapp/dist").mkdir(parents=True, exist_ok=True)
+        packed = gzip.compress(base64.b64encode(html))
+        (self.root / "miniapp/dist/widget.base64.gz").write_bytes(packed)
+        (self.root / "miniapp/dist/widgets.json").write_text(manifest)
+        return packed
+
+    def test_widgets_give_the_bundle_and_a_one_line_manifest(self) -> None:
+        packed = self.make_widgets()
+        target = bundle.pack_widgets(WIDGETS, "1.2.3", Path("dist-ci"))
+        self.assertEqual(target.name, "widgets-1.2.3.base64.gz")
+        self.assertEqual(target.read_bytes(), packed)
+        self.assertEqual((target.parent / "widgets-1.2.3.json").read_text(), '{"manifestVersion":1}')
+
+    def test_widgets_over_a_limit_or_incomplete_are_refused(self) -> None:
+        cases = {
+            "html too large": ({"html": b"<p>" * 400_000}, "more than 1 MB"),
+            "bundle too large": ({"html": os.urandom(400_000)}, "more than 300 KB"),
+            "manifest not an object": ({"manifest": "[]"}, "not a JSON object"),
+            "manifest not JSON": ({"manifest": "{"}, "not a JSON object"),
+            "manifest too large": ({"manifest": '{"a":"' + "a" * 17_000 + '"}'}, "more than 16 KB"),
+        }
+        for name, (files, message) in cases.items():
+            with self.subTest(name):
+                self.make_widgets(**files)
+                with self.assertRaisesRegex(mc.ConfigError, message):
+                    bundle.pack_widgets(WIDGETS, "1.0.0", Path("dist-ci"))
+                self.assertFalse(list((self.root / "dist-ci").glob("widgets-*")), "nothing is written when a file is refused")
+        self.make_widgets()
+        (self.root / "miniapp/dist/widgets.json").unlink()
+        with self.assertRaisesRegex(mc.ConfigError, "did not write widgets.json.*build-widgets"):
+            bundle.pack_widgets(WIDGETS, "1.0.0", Path("dist-ci"))
 
     def test_miniapp_file_is_copied_as_it_is(self) -> None:
         packed = self.make_miniapp()

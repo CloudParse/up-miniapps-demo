@@ -5,10 +5,11 @@ A mini-app goes to production from the Up platform, with buttons. Everything the
 - **Déployer le backend**: builds `api/` into a Docker image, pushes it to your organisation's Gitea registry and asks the platform to deploy that version.
 - **Déployer le frontend**: builds `miniapp/` and publishes the mini-app bundle.
 - **Déployer le plugin**: builds `plugin/` and publishes the backoffice plugin. It is shown only when `miniapp.yaml` has a `plugin` section.
+- **Déployer les widgets**: builds the widgets of `miniapp/` and publishes them (`docs/widgets.md`).
 
-Each button starts one Gitea Actions workflow of this repository: `.gitea/workflows/deploy-backend.yml`, `deploy-frontend.yml` or `deploy-plugin.yml`. They run on your organisation's own CI runner (label `up-ci`).
+Each button starts one Gitea Actions workflow of this repository: `.gitea/workflows/deploy-backend.yml`, `deploy-frontend.yml`, `deploy-plugin.yml` or `deploy-widgets.yml`. They run on your organisation's own CI runner (label `up-ci`).
 
-**Every part is optional.** A mini-app may have no API, no mini-app bundle or no plugin. When the section is absent from `miniapp.yaml`, the workflow ends successfully with one notice and builds nothing. Keep the workflow files you do not use: never change or delete them (`AGENTS.md` section 5.1).
+**Every part is optional.** A mini-app may have no API, no mini-app bundle, no plugin or no widgets. When the section is absent from `miniapp.yaml`, the workflow ends successfully with one notice and builds nothing. Keep the workflow files you do not use: never change or delete them (`AGENTS.md` section 5.1).
 
 **An invalid `miniapp.yaml` is different.** It fails the run, for every workflow. The file is never read as "nothing to do".
 
@@ -24,9 +25,10 @@ A file that still holds the placeholder `uuid` (`00000000-0000-0000-0000-0000000
 | `services` | what the API depends on | `postgres`, `cache`, `bucket` (`true` or `false`). The platform provisions each one and gives the API its settings, with the same names as in your workspace (`DATABASE_URL`, `CACHE_URL`, `CACHE_KEY_PREFIX`, `STORAGE_*`). |
 | `miniapp` | the mini-app shown in the shell | `dir`, `build` (shell command), `out` (build output, relative to `dir`) |
 | `plugin` | the Studio plugin (optional); the template ships a demo, see `docs/plugin.md` | `dir`, `build`, `out`, `file` (the one ES module, `.js` or `.mjs`, relative to `out`) |
+| `widgets` | the widgets (optional), see `docs/widgets.md` | `dir` (default `miniapp`), `build` (default `npm ci && npm run build:widgets`), `out` (default `dist`) |
 
 Rules:
-- Omit a section to leave that part out. No `api` means no backend, no `miniapp` no bundle, no `plugin` no plugin.
+- Omit a section to leave that part out. No `api` means no backend, no `miniapp` no bundle, no `plugin` no plugin, no `widgets` no widgets.
 - `uuid` and `slug` never change.
 - Never put a secret or an environment variable in the file. Secrets are set in the backoffice.
 - Paths are relative to the repository root. They use plain segments only: no leading `/` or `-`, no `.`, `..`, `.git` or `dist-ci` segment, no `//`.
@@ -48,6 +50,10 @@ miniapp:
   dir: miniapp
   build: npm ci && npm run build
   out: dist
+widgets:
+  dir: miniapp
+  build: npm ci && npm run build:widgets
+  out: dist
 ```
 
 ### The addresses the platform registers
@@ -62,7 +68,7 @@ The Up app and the web launcher give them to your mini-app (`docs/web-launcher.m
 ## 2. Deploy
 
 1. Commit and push to the default branch.
-2. In the platform, open your mini-app and press **Déployer le backend**, **Déployer le frontend** or **Déployer le plugin**.
+2. In the platform, open your mini-app and press **Déployer le backend**, **Déployer le frontend**, **Déployer le plugin** or **Déployer les widgets**.
 3. The platform reads `miniapp.yaml` from the default branch and refuses an invalid file with the line to fix.
 4. The platform picks the next version: the last deployed version with the patch number plus one (`1.0.3` becomes `1.0.4`). The changelog is empty.
 5. The workflow runs. Follow it from the platform: state, and a link to the Gitea run.
@@ -83,7 +89,7 @@ Job `release` (runs only when `build` built something):
 Why two jobs: Kaniko unpacks the last stage of your `Dockerfile` over the file system of the runner container. After the build, that container holds the tools of your image (an Alpine image has no `bash`). The runner starts a fresh container for each job, so the call to the platform is a job of its own. Kaniko is the last step of `build`. Do not add a step after it.
 
 Two consequences:
-- The steps that run your `Dockerfile` are not given the job token in their environment. `build-image.sh` removes it before Kaniko starts. The platform also refuses the token of the `build` job: it gives a session only to the job `release` (`deploy-frontend` and `deploy-plugin` for the two other workflows) of the default branch. The `release` job does not receive `REGISTRY_TOKEN`.
+- The steps that run your `Dockerfile` are not given the job token in their environment. `build-image.sh` removes it before Kaniko starts. The platform also refuses the token of the `build` job: it gives a session only to the job `release` (`deploy-frontend`, `deploy-plugin` and `deploy-widgets` for the three other workflows) of the default branch. The `release` job does not receive `REGISTRY_TOKEN`.
 - This is a limit on what a step is given, not a sandbox. The `RUN` steps of a `Dockerfile` run as root in the container of the runner, so a malicious `RUN` step can read what the runner process holds in memory. The platform limits the damage: the token of a job works only while the job runs and only for this repository, and the session it buys lasts 15 minutes and reaches this one mini-app.
 - Each job starts a new runner container. The second job waits for the container to restart, which can take a few minutes when deployments follow each other.
 
@@ -103,6 +109,14 @@ The `Dockerfile` of this template pins its base images by tag and digest, runs a
 3. Copies the module `out/<file>` as `plugin-<version>.mjs`.
 4. Publishes it as the active plugin version, with an empty changelog.
 
+### What the widgets workflow does
+1. Checks the version and reads `miniapp.yaml` (nothing to do without a `widgets` section).
+2. Runs `widgets.build` in `widgets.dir`. It must run `up-sdk build-widgets`.
+3. Copies `out/widget.base64.gz` as `widgets-<version>.base64.gz` and `out/widgets.json` as `widgets-<version>.json`.
+4. Publishes both as the active widget version, with an empty changelog. The platform keeps the 5 newest versions and the active one.
+
+The Up app downloads the new version on the phones that have the widgets. The upload refuses a bundle over 300 KB gzipped or 1 MB of HTML, and a manifest over 16 KB.
+
 The packing step refuses a symbolic link, a path that leaves the repository, an output folder that overlaps the sources, a hard link, an `index.base64.gz` that is over 18 MB, that is not one complete gzip stream, or whose content is not the base64 of UTF-8 HTML of at most 64 MB. The plugin module must be a `.js` or `.mjs` file of at most 5 MB (the limit of the organisation API).
 
 ## Security model
@@ -113,8 +127,8 @@ Read this before you give someone write access to the repository.
 
 The real limits are on the platform side:
 - The job asks for its session with `POST {UP_API_URL}/ci/token`, giving the token Gitea made for that job. The platform asks the organisation's Gitea whether that token belongs to a **running job of the project repository of this mini-app**. A token of a person, of another repository, of another mini-app or of a job that ended gets a 401. The session lasts 15 minutes and works for this mini-app only.
-- It allows exactly three calls: publish a mini-app bundle, publish a plugin version, deploy the component with a tag. It has no delete right.
-- The platform deploys a tag only if the registry holds it. It keeps the 5 newest bundles and plugin versions, the image the component runs and the 2 newest images.
+- It allows exactly four calls: publish a mini-app bundle, publish a plugin version, publish a widget version, deploy the component with a tag. It has no delete right.
+- The platform deploys a tag only if the registry holds it. It keeps the 5 newest bundles, plugin versions and widget versions, the image the component runs and the 2 newest images.
 - The registry account (`REGISTRY_USER`, `REGISTRY_TOKEN`) belongs to this mini-app only. It is a member of one team in the Gitea organisation of this mini-app. That team has the right on packages and on nothing else (no code, no issues).
 - With that right the token can push **and delete** the packages of this mini-app's Gitea organisation, and only those. It reaches no other mini-app and no other organisation.
 - Each organisation has its own runner, in its own namespace.
@@ -148,6 +162,7 @@ The calls the workflows make to the platform:
 - `POST /ci/token` with `{"applicationUuid", "repository", "jobToken"}` (the uuid of `miniapp.yaml`, `gitea.repository`, `gitea.token`), answer `{"token", "expiresAt"}`.
 - `POST /admin/applications/<uuid>/artifacts` (the mini-app bundle).
 - `POST /admin/applications/<uuid>/backoffice-plugin/artifacts` (a plugin version).
+- `POST /admin/applications/<uuid>/widgets/artifacts` (a widget version and its manifest).
 - `POST /admin/applications/<uuid>/custom-component/deploy` with `{"tag": "<version>"}`.
 
 Nothing else is called. A test checks it.
@@ -158,11 +173,11 @@ All are in `.gitea/scripts/`. The Python ones use the standard library only. Sec
 
 | File | Role |
 | --- | --- |
-| `miniapp_config.py` | Reads and validates `miniapp.yaml`: `validate`, `plan --target backend\|frontend\|plugin` (prints `run` or `skip <reason>`), `get <key>` |
+| `miniapp_config.py` | Reads and validates `miniapp.yaml`: `validate`, `plan --target backend\|frontend\|plugin\|widgets` (prints `run` or `skip <reason>`), `get <key>` |
 | `run-build.sh` | Runs the build command of a section with a scrubbed environment |
 | `build-image.sh` | Kaniko build and push (the script never deletes) |
-| `bundle.py` | Checks and copies the mini-app `index.base64.gz` and copies the plugin module |
-| `up_api.py` | Token, publish a bundle or a plugin version, deploy the component with a tag |
+| `bundle.py` | Checks and copies the mini-app `index.base64.gz`, the plugin module, and the widget bundle with its manifest |
+| `up_api.py` | Token, publish a bundle, a plugin version or a widget version, deploy the component with a tag |
 | `ci_http.py` | https-only HTTP helper with no redirects |
 
 Run the tests from the repository root with `.gitea/scripts/check.sh`: Python tests, the Kaniko script test and `shellcheck`. The Python tests need PyYAML and jsonschema. The script installs them with `uv` when they are missing.
