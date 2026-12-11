@@ -268,6 +268,8 @@ class SchemaParityTest(unittest.TestCase):
             BASE + "plugin:\n  dir: p\n  build: b\n  out: dist\n  file: a.zip\n",
             BASE + "miniapp:\n  dir: m\n  out: dist\n",
             BASE + "widgets:\n  dir: ../x\n",
+            BASE + "widgets:\n  dir: m\n  build: \"\"\n",
+            BASE + "widgets:\n  dir:\n  out: dist\n",
             BASE + "widgets:\n  dir: m\n  file: a.mjs\n",
             BASE.replace("version: 2", "version: 1") + "widgets:\n  dir: m\n",
             BASE + "extra: 1\n",

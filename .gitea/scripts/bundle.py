@@ -147,12 +147,13 @@ def pack_widgets(config: dict[str, Any], version: str, out_dir: Path, root: Path
     manifest = _read_output(section, "widgets", WIDGET_MANIFEST, MAX_WIDGET_MANIFEST_BYTES, hint, root)
     try:
         parsed = json.loads(manifest.decode("utf-8"))
-    except ValueError:
-        parsed = None
+        # one line, whatever wrote the file: the upload refuses a field with a control character
+        line = json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    except ValueError:  # a lone surrogate parses, but cannot be encoded
+        parsed, line = None, b""
     if not isinstance(parsed, dict):
         raise miniapp_config.ConfigError(f"widgets: {WIDGET_MANIFEST} is not a JSON object")
-    # one line, whatever wrote the file: the upload refuses a field with a control character
-    _write(target_dir / f"widgets-{version}.json", json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    _write(target_dir / f"widgets-{version}.json", line)
     return _write(target_dir / f"widgets-{version}.base64.gz", data)
 
 

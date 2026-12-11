@@ -111,4 +111,4 @@ src/
 
 ## Definition of done
 
-`npm run check`, `npm run typecheck`, `npm run build` and `npm run build:widgets` pass, then the **mandatory final review** of the root `AGENTS.md` (section 7) is done, with the frontend points in mind: no secret in the bundle, no monolithic component, reusable pieces extracted, no dead code.
+`npm run check`, `npm run typecheck`, `npm run build` and `npm run build:widgets` (only with a `widgets` section) pass, then the **mandatory final review** of the root `AGENTS.md` (section 7) is done, with the frontend points in mind: no secret in the bundle, no monolithic component, reusable pieces extracted, no dead code.

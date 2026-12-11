@@ -46,7 +46,7 @@ SECTION_KEYS: dict[str, tuple[str, ...]] = {
     "plugin": ("dir", "build", "out", "file"),
     "widgets": ("dir", "build", "out"),
 }
-# The keys of a section that may be omitted: the platform (up/backend) fills the same values.
+# The keys of a section that may be omitted (never left empty): the platform (up/backend) fills the same values.
 SECTION_DEFAULTS = {"widgets": {"dir": "miniapp", "build": "npm ci && npm run build:widgets", "out": "dist"}}
 TOP_LEVEL_KEYS = (
     "version", "uuid", "slug", "name", "description", "logo", "darkTheme", "deviceTypes",
@@ -354,7 +354,7 @@ def validate(config: dict[str, Any]) -> None:
             _check_build(name, _section(config, name, SECTION_KEYS[name]))
     if "widgets" in config:
         section = _section(config, "widgets", ())
-        config["widgets"] = {**SECTION_DEFAULTS["widgets"], **{key: value for key, value in section.items() if value not in (None, "")}}
+        config["widgets"] = {**SECTION_DEFAULTS["widgets"], **section}
         _check_build("widgets", config["widgets"])
     if "plugin" in config:
         _check_path("plugin", "file", config["plugin"]["file"], JS_FILE)

@@ -9,7 +9,7 @@ This template ships one example widget, `welcome`.
 | `miniapp/widgets.json` | The list of widgets. |
 | `miniapp/widget.html` | The one page of all widgets. |
 | `miniapp/src/widgets/` | The widget code and its CSS. |
-| `miniapp/src/features/home/HomeScreen.tsx` | `<UpWidgets ids={["welcome"]}>`: asks the Up app to download the widgets when the mini-app opens. |
+| `miniapp/src/features/home/HomeScreen.tsx` | `<UpWidgets>`: asks the Up app to download every widget when the mini-app opens. |
 | `miniapp.yaml`, section `widgets` | Publishes them (`docs/deploy.md`). |
 
 ## `widgets.json`
@@ -56,7 +56,7 @@ Rules:
 - A mini-app opened from a card gets `params.share` (`{ params, widgetId? }`) in the answer of `sdk.initialize()`. It is untrusted input.
 - To share from the mini-app: `sdk.chat.isAvailable()`, then `sdk.chat.shareApp()` or `sdk.chat.shareWidget()`. Put identifiers only in `params`, never a token or another person's data.
 
-SDK signatures: the README of `@cloudparse/up-miniapps-sdk`, section "Widgets".
+SDK signatures: the README of `@cloudparse/up-miniapps-sdk`, sections "Chat shares and widgets" and "Widgets".
 
 ## Build and preview
 

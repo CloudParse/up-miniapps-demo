@@ -1,5 +1,5 @@
 // The widget bundle (`npm run build:widgets`, ids in widgets.json). It runs outside the mini-app, in a sandbox: data comes from its context and widget.fetch() only.
-// import only the SDK widget entry and files of this folder. Guide: docs/widgets.md.
+// Import only the SDK widget entry and files of this folder. Guide: docs/widgets.md.
 import "@cloudparse/up-miniapps-sdk/widget.css";
 import "./widgets.css";
 import { defineWidget } from "@cloudparse/up-miniapps-sdk/widget";
