@@ -9,8 +9,9 @@ The mini-app uuid comes from miniapp.yaml. The mini-app has no secret here: the 
 belongs to a running job of the project repository of that mini-app, and answers with a short session.
 
 Usage: up_api.py publish miniapp|plugin --version 1.2.3 --file <path>
+       up_api.py publish widgets --version 1.2.3 --file <widget bundle> --manifest <widgets.json>
        up_api.py deploy-component --version 1.2.3   (the image <registry>/<owner>/<repo>:1.2.3 is already pushed)
-The CI token may only publish bundles and plugin versions and roll out the component: nothing here deletes. Retention is the
+The CI token may only publish bundles, plugin and widget versions and roll out the component: nothing here deletes. Retention is the
 server's (the organisation API keeps the newest 5 versions after each publish).
 """
 
@@ -24,7 +25,7 @@ from typing import Any
 import ci_http
 import miniapp_config
 
-KINDS = ("miniapp", "plugin")
+KINDS = ("miniapp", "plugin", "widgets")
 REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
 
@@ -64,14 +65,19 @@ class Client:
     def _publish_url(self, kind: str) -> str:
         if kind == "miniapp":
             return f"{self.api}/admin/applications/{self.app_uuid}/artifacts"
-        return f"{self.api}/admin/applications/{self.app_uuid}/backoffice-plugin/artifacts"
+        section = {"plugin": "backoffice-plugin", "widgets": "widgets"}[kind]
+        return f"{self.api}/admin/applications/{self.app_uuid}/{section}/artifacts"
 
-    def publish(self, kind: str, version: str, file_path: Path) -> Any:
-        """Upload one bundle with an empty changelog; the plugin becomes the active one."""
+    def publish(self, kind: str, version: str, file_path: Path, manifest_path: Path | None = None) -> Any:
+        """Upload one bundle with an empty changelog; a plugin or widget version becomes the active one."""
         miniapp_config.check_version(version)
         fields = {"version": version}
-        if kind == "plugin":
+        if kind in ("plugin", "widgets"):
             fields["activate"] = "true"
+        if kind == "widgets":
+            if manifest_path is None:
+                raise ci_http.ApiError(0, "publishing widgets needs their manifest (--manifest)")
+            fields["manifest"] = manifest_path.read_text(encoding="utf-8")
         body, content_type = ci_http.multipart(fields, "file", file_path.name, file_path.read_bytes())
         headers = {"Authorization": f"Bearer {self.token()}", "Content-Type": content_type, "Accept": "application/json"}
         return ci_http.request("POST", self._publish_url(kind), headers=headers, body=body)
@@ -91,6 +97,7 @@ def main(argv: list[str]) -> int:
     publish.add_argument("kind", choices=KINDS)
     publish.add_argument("--version", required=True)
     publish.add_argument("--file", required=True, type=Path)
+    publish.add_argument("--manifest", type=Path)
     deploy = sub.add_parser("deploy-component")
     deploy.add_argument("--version", required=True)
     args = parser.parse_args(argv)
@@ -99,7 +106,7 @@ def main(argv: list[str]) -> int:
         miniapp_config.validate(config)
         client = Client.from_env(str(config["uuid"]))
         if args.command == "publish":
-            client.publish(args.kind, args.version, args.file)
+            client.publish(args.kind, args.version, args.file, args.manifest)
             print(f"published {args.kind} {args.version}")
         else:
             client.deploy_component(args.version)

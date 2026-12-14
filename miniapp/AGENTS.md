@@ -7,7 +7,7 @@ Paths in this file are relative to the repository root. The absolute paths of th
 ## Stack
 
 - React 19, TypeScript (strict), Vite, Tailwind CSS v4, Jotai, Biome. `maplibre-gl` and `@vis.gl/react-maplibre` stay installed for the day a map is asked for (the map screen of the demo repository `up-miniapps-demo` is the example); no screen uses them yet.
-- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.20.1 (pinned in `miniapp/package.json`).
+- The CloudParse SDK [`@cloudparse/up-miniapps-sdk`](https://www.npmjs.com/package/@cloudparse/up-miniapps-sdk) 0.22.0 (pinned in `miniapp/package.json`).
 - Typography: the SDK stylesheet ships the Up font pair. Figtree is the UI font (`font-sans`, the default). Bricolage Grotesque is for display text only (`font-display`: screen titles, section titles, card headlines, dialog titles, avatar initials).
 - Node.js 26 LTS (the SDK declares `engines.node >=26`).
 
@@ -18,6 +18,7 @@ npm run dev                # port 21515: open the workspace app "Mini-app" (../d
 npm run check:write        # Biome: format + lint + organise imports
 npm run typecheck
 npm run build              # up-sdk build: ONE self-contained dist/index.html
+npm run build:widgets      # up-sdk build-widgets, after `build`: dist/widget.base64.gz and dist/widgets.json
 ```
 
 ## How a mini-app talks to Up
@@ -77,6 +78,7 @@ src/
 │   ├── layout/         AppShell, TopBar, ExitButton, SplashScreen, ErrorScreen, EmptyState, ScreenTitle
 │   └── modals/         ConfirmModal (generic); ExitConfirmModal comes from the SDK
 ├── features/           one folder per screen: home
+├── widgets/            the widget bundle (widgets.json, widget.html): ../docs/widgets.md
 ├── dev/                development-only test users and their tokens (cut out of the production build)
 └── styles/index.css    @theme tokens, dark/light via [data-theme]
 ```
@@ -109,4 +111,4 @@ src/
 
 ## Definition of done
 
-`npm run check`, `npm run typecheck` and `npm run build` pass, then the **mandatory final review** of the root `AGENTS.md` (section 7) is done, with the frontend points in mind: no secret in the bundle, no monolithic component, reusable pieces extracted, no dead code.
+`npm run check`, `npm run typecheck`, `npm run build` and `npm run build:widgets` (only with a `widgets` section) pass, then the **mandatory final review** of the root `AGENTS.md` (section 7) is done, with the frontend points in mind: no secret in the bundle, no monolithic component, reusable pieces extracted, no dead code.

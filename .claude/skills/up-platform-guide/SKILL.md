@@ -139,17 +139,19 @@ Steps:
    - `services`: `postgres`, `cache`, `bucket`.
    - `miniapp`: `dir`, `build`, `out`.
    - `plugin`: `dir`, `build`, `out`, `file`.
+   - `widgets`: `dir`, `build`, `out` (`docs/widgets.md`).
 
    Every section is optional. Leave out the parts the mini-app does not have.
 4. Commit and push to the default branch.
 5. The admin opens **Studio**, then **Mini-apps**, then the mini-app, then the tab **Déploiement**.
-6. The admin presses **Déployer le backend**, **Déployer le frontend** or **Déployer le plugin**.
+6. The admin presses **Déployer le backend**, **Déployer le frontend**, **Déployer le plugin** or **Déployer les widgets**.
 7. The platform picks the version: the last one, patch + 1 (`1.0.3` becomes `1.0.4`).
 8. The platform starts the Gitea workflow. The Studio shows the run's state and a link to it.
 
 What each button does:
 - **Déployer le backend**: builds `api/Dockerfile`, pushes the image to the Gitea registry, deploys that version.
 - **Déployer le frontend**: builds `miniapp/`, publishes the `index.base64.gz` of `up-sdk build` (gzip of the base64 of the single-file HTML) for the Up app and the web.
+- **Déployer les widgets**: publishes the widgets of the home screen and the chat (`docs/widgets.md`). The button needs a `widgets` section in `miniapp.yaml`.
 - **Déployer le plugin**: publishes one ES module for the organisation's backoffice. The button shows only when `miniapp.yaml` has a `plugin` section.
 
 Rules:

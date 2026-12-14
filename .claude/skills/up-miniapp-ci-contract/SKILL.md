@@ -50,7 +50,7 @@ Also forbidden for these files:
   - lists as `[a, b]` or `- a` only.
 - Paths (`dir`, `out`, `file`): relative, plain segments. No leading `/` or `-`. No `.`, `..`, `.git`, `dist-ci` segment. No `//`.
 - `api.port`: 1024 to 65535. It is the port the image listens on.
-- `version: 2` is needed for the deployment sections (`api`, `services`, `miniapp`, `plugin`).
+- `version: 2` is needed for the deployment sections (`api`, `services`, `miniapp`, `plugin`, `widgets`).
 - Never a secret or an environment variable in the file.
 
 ### `api/` (backend workflow, only with an `api` section: this template has none yet)
@@ -70,6 +70,12 @@ Also forbidden for these files:
 - The build runs with an empty environment (`run-build.sh`, `env -i`). It must not need any environment variable or secret. In a production build `miniapp/src/config/env.ts` reads no variable (the `import.meta.env.PROD` branch).
 - Size limits: `index.base64.gz` at most 18 MiB, the HTML at most 64 MiB.
 
+### Widgets (widgets workflow, only with a `widgets` section)
+- `npm run build:widgets` must run `up-sdk build-widgets`. The CI publishes `out/widget.base64.gz` and `out/widgets.json`, which only that command writes.
+- Size limits: `widget.base64.gz` at most 300 KB, the HTML at most 1 MB, `widgets.json` at most 16 KB.
+- `vite-plugin-singlefile` stays in `miniapp/vite.config.ts`: a widget is one self-contained file.
+- Widget rules: `docs/widgets.md`.
+
 ### `plugin/` (plugin workflow, only with a `plugin` section)
 - One `.js` or `.mjs` file of at most 5 MiB, at `<plugin.dir>/<plugin.out>/<plugin.file>`.
 
@@ -86,6 +92,7 @@ This list is the reference. `AGENTS.md` section 6 points here.
 (cd api && uv run ruff format . && uv run ruff check . && uv run mypy app tests && uv run pytest)
 (cd miniapp && npm ci)                              # when miniapp/package.json changed: fails if package-lock.json is out of sync
 (cd miniapp && npm run check:write && npm run typecheck && npm run build && test -f dist/index.base64.gz)
+(cd miniapp && npm run build:widgets && test -f dist/widget.base64.gz)   # only with a `widgets` section
 python3 .gitea/scripts/miniapp_config.py validate   # in a mini-app project; the template fails it on purpose (placeholder uuid)
 ```
 

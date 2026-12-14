@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=./miniapp.schema.json
 #
 # miniapp.yaml: everything the Up platform needs to know about this mini-app. It sits at the root of this repository.
-# This is the minimal base: the mini-app only, no backend and no plugin. To add a backend or a plugin later, add the section and
+# This is the minimal base: the mini-app and one example widget, no backend and no plugin. To add a backend or a plugin later, add the section and
 # its folder (see docs/deploy.md). The platform replaces `uuid`, `slug`, `name`, `description`, `darkTheme` and `deviceTypes` when
 # the mini-app is created. After that the file is yours. Never put a secret or an environment variable in it.
 # Format: miniapp.schema.json. Guide: docs/deploy.md.
@@ -19,4 +19,9 @@ deviceTypes: [PHONE, WEB]                    # PHONE | TABLET | DESKTOP | TV | W
 miniapp:
   dir: miniapp
   build: npm ci && npm run build
+  out: dist
+
+widgets:                                     # the widgets of the mini-app (docs/widgets.md). Delete the section if it has none
+  dir: miniapp
+  build: npm ci && npm run build:widgets
   out: dist

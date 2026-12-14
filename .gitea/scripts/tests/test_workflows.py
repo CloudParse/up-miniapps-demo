@@ -37,6 +37,10 @@ plugin:
   build: "mkdir -p dist && printf 'export default 1;' > dist/plugin.mjs"
   out: dist
   file: plugin.mjs
+widgets:
+  dir: miniapp
+  build: "mkdir -p dist && printf '<html>w</html>' | base64 | gzip > dist/widget.base64.gz && printf '{{}}' > dist/widgets.json"
+  out: dist
 """
 SECRET = "topsecret"
 # Built from pieces so that this file does not contain the words it forbids elsewhere.
@@ -176,6 +180,13 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(self.calls(server), [("POST", "/ci/token"), ("POST", f"/admin/applications/{APP}/backoffice-plugin/artifacts")])
         self.assertTrue((self.src / "dist-ci" / "plugin-1.0.4.mjs").exists())
 
+    def test_widgets_calls_token_then_publish_and_nothing_else(self) -> None:
+        with self.platform() as server:
+            result = self.run_workflow("deploy-widgets.yml", self.context(server))
+        self.assertTrue(result.ok, result.log)
+        self.assertEqual(self.calls(server), [("POST", "/ci/token"), ("POST", f"/admin/applications/{APP}/widgets/artifacts")])
+        self.assertIn(b'name="manifest"\r\n\r\n{}', server.calls[-1]["body"])
+
     def backend_run(self, extra_env: dict | None = None, version: str = "1.0.3") -> tuple[Run, MockServer, Path]:
         (self.src / "api").mkdir(exist_ok=True)
         (self.src / "api" / "Dockerfile").write_text("FROM scratch\n")
@@ -222,7 +233,7 @@ class WorkflowTest(unittest.TestCase):
     # --- the version ------------------------------------------------------------------------------------------
 
     def test_a_bad_version_stops_at_the_first_step_in_every_workflow(self) -> None:
-        for name in ("deploy-backend.yml", "deploy-frontend.yml", "deploy-plugin.yml"):
+        for name in ("deploy-backend.yml", "deploy-frontend.yml", "deploy-plugin.yml", "deploy-widgets.yml"):
             for job in jobs_of(name):
                 self.assertEqual(steps_of(name, job)[0]["name"], "Check the version", f"{name}/{job}")
             for bad in ("latest", "1.0", "1.0.0\n--x", '1.0.0"; name="x', "../1.0.0", "01.0.0", "1.0.0-rc1", " 1.0.0", ""):
@@ -235,7 +246,7 @@ class WorkflowTest(unittest.TestCase):
     # --- absent sections and invalid files --------------------------------------------------------------------
 
     def test_each_workflow_succeeds_and_does_nothing_without_its_section(self) -> None:
-        for name, section in {"deploy-backend.yml": "api", "deploy-frontend.yml": "miniapp", "deploy-plugin.yml": "plugin"}.items():
+        for name, section in {"deploy-backend.yml": "api", "deploy-frontend.yml": "miniapp", "deploy-plugin.yml": "plugin", "deploy-widgets.yml": "widgets"}.items():
             with self.subTest(name), self.platform() as server:
                 self.without_section(section)
                 shutil.rmtree(self.src / "dist-ci", ignore_errors=True)
@@ -254,7 +265,7 @@ class WorkflowTest(unittest.TestCase):
             "bad port": CONFIG.replace("port: 8000", "port: 80"),
         }
         for label, text in invalid.items():
-            for name in ("deploy-backend.yml", "deploy-frontend.yml", "deploy-plugin.yml"):
+            for name in ("deploy-backend.yml", "deploy-frontend.yml", "deploy-plugin.yml", "deploy-widgets.yml"):
                 with self.subTest(label=label, workflow=name), self.platform() as server:
                     (self.src / "miniapp.yaml").write_text(text)
                     result = self.run_workflow(name, self.context(server))
@@ -292,6 +303,7 @@ class WorkflowTest(unittest.TestCase):
             "deploy-backend.yml": {"build": {"Build and push the image": "REGISTRY_"}, "release": {"Deploy the component": "UP_"}},
             "deploy-frontend.yml": {"deploy-frontend": {"Publish": "UP_"}},
             "deploy-plugin.yml": {"deploy-plugin": {"Publish": "UP_"}},
+            "deploy-widgets.yml": {"deploy-widgets": {"Publish": "UP_"}},
         }
         for name, per_job in allowed.items():
             self.assertEqual(set(jobs_of(name)), set(per_job), f"{name}: the jobs changed, update this test")
@@ -317,6 +329,7 @@ class WorkflowTest(unittest.TestCase):
             "deploy-backend.yml": {"Check out the repository", "Deploy the component"},
             "deploy-frontend.yml": {"Check out the repository", "Publish"},
             "deploy-plugin.yml": {"Check out the repository", "Publish"},
+            "deploy-widgets.yml": {"Check out the repository", "Publish"},
         }
         for name, steps_allowed in allowed.items():
             for job in jobs_of(name):
@@ -354,7 +367,7 @@ class WorkflowTest(unittest.TestCase):
 
     def test_the_job_that_asks_the_platform_for_a_session_has_the_name_the_platform_expects(self) -> None:
         """The platform (up/backend giteaaccess.CIJobs) gives a session only to this job of each workflow: the name is part of the contract."""
-        expected = {"deploy-backend.yml": "release", "deploy-frontend.yml": "deploy-frontend", "deploy-plugin.yml": "deploy-plugin"}
+        expected = {"deploy-backend.yml": "release", "deploy-frontend.yml": "deploy-frontend", "deploy-plugin.yml": "deploy-plugin", "deploy-widgets.yml": "deploy-widgets"}
         for workflow, job in expected.items():
             with self.subTest(workflow=workflow):
                 steps = jobs_of(workflow)[job]["steps"]
@@ -390,7 +403,7 @@ class WorkflowTest(unittest.TestCase):
     # --- shape ------------------------------------------------------------------------------------------------
 
     def test_workflows_declare_dispatch_runner_and_shell(self) -> None:
-        for name in ("deploy-backend.yml", "deploy-frontend.yml", "deploy-plugin.yml"):
+        for name in ("deploy-backend.yml", "deploy-frontend.yml", "deploy-plugin.yml", "deploy-widgets.yml"):
             wf = workflow(name)
             triggers = wf.get("on", wf.get(True))
             self.assertEqual(list(triggers), ["workflow_dispatch"])

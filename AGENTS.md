@@ -8,7 +8,7 @@ Code, comments, docs and commit messages are written in English. The UI text of 
 
 This repository is the **minimal template** for an Up mini-app: a web app that runs inside the Up mobile app (the "shell"). Every mini-app project of an organisation starts as a copy of it (its own repository on the organisation's Gitea, its own Coder workspace per member).
 
-It contains the mini-app only: `miniapp/` holds one empty home screen on top of `@cloudparse/up-miniapps-sdk`. It has no backend (`api/`) and no Studio plugin (`plugin/`). You build exactly what the person asks for, starting from this empty screen.
+It contains the mini-app only: `miniapp/` holds one empty home screen and one example widget (`welcome`, `docs/widgets.md`) on top of `@cloudparse/up-miniapps-sdk`. It has no backend (`api/`) and no Studio plugin (`plugin/`). You build exactly what the person asks for, starting from this empty screen.
 
 Claude Code has what it needs to build well: the skills of `.claude/skills/`, the SDK's own skill `up-miniapp-builder`, the guides of `docs/`, and the UI kit of `miniapp/src/components/ui/`.
 
@@ -39,11 +39,11 @@ Up shell (phone) ──hosts the mini-app in a WebView; the SDK bridge talks to 
 | Path | Role |
 | --- | --- |
 | `miniapp/` | Mini-app. React + Jotai + Tailwind on top of `@cloudparse/up-miniapps-sdk`. Instructions: `miniapp/AGENTS.md`. |
-| `docs/` | `coder.md` (the Coder workspace), `deploy.md` (production deployment), `web-launcher.md` (the Up website), `realtime.md` and `plugin.md` (guides for a backend with live push and for a plugin, read them when you add one). |
+| `docs/` | `coder.md` (the Coder workspace), `deploy.md` (production deployment), `widgets.md` (the widgets of the home screen and the chat), `web-launcher.md` (the Up website), `realtime.md` and `plugin.md` (guides for a backend with live push and for a plugin, read them when you add one). |
 | `SETUP.md` | The commands, in order. |
-| `miniapp.yaml` | The settings of the mini-app: identity and display (name, description, logo, theme, devices) and the deployment sections. It holds the `miniapp` section only. The platform replaces the identity and display values once, at creation, and never rewrites the file afterwards. |
+| `miniapp.yaml` | The settings of the mini-app: identity and display (name, description, logo, theme, devices) and the deployment sections. It holds the `miniapp` and `widgets` sections. The platform replaces the identity and display values once, at creation, and never rewrites the file afterwards. |
 | `miniapp.schema.json` | The format of `miniapp.yaml` (versions 1 and 2). |
-| `.gitea/workflows/` | `deploy-backend.yml`, `deploy-frontend.yml` (mini-app bundle only) and `deploy-plugin.yml`, started by the platform (`workflow_dispatch`, input `version`), run on the organisation's runner `up-ci`. A workflow whose section is absent from `miniapp.yaml` ends successfully and builds nothing. |
+| `.gitea/workflows/` | `deploy-backend.yml`, `deploy-frontend.yml` (mini-app bundle only), `deploy-plugin.yml` and `deploy-widgets.yml`, started by the platform (`workflow_dispatch`, input `version`), run on the organisation's runner `up-ci`. A workflow whose section is absent from `miniapp.yaml` ends successfully and builds nothing. |
 | `.gitea/scripts/` | The CI scripts (standard library Python and one shell script) and their tests: run `.gitea/scripts/check.sh`. |
 | `.gitlab-ci.yml` | One manual job, `github-mirror`: pushes `main` to GitHub. |
 | `dev-tools/` | `up-dev.sh` (start, stop, status and logs of the parts that exist), the project console, the Host guard and their tests. |
@@ -101,12 +101,12 @@ Ports:
 
 ### Production deployment
 
-`miniapp.yaml` (`version: 2`) configures the deployment. This template holds the `miniapp` section only. A backend adds `api` (dir, port, healthPath, command, publicIngress) and `services` (postgres, cache, bucket), a plugin adds `plugin`. The platform's buttons (backend, frontend, plugin) start one Gitea workflow each. A workflow whose section is absent from `miniapp.yaml` ends successfully with a notice and builds nothing (`miniapp_config.py plan`). Developers never change or delete the workflows and scripts (section 5.1). The rules below are for the maintainers of the template:
+`miniapp.yaml` (`version: 2`) configures the deployment. This template holds the `miniapp` and `widgets` sections. A backend adds `api` (dir, port, healthPath, command, publicIngress) and `services` (postgres, cache, bucket), a plugin adds `plugin`. The platform's buttons (backend, frontend, plugin, widgets) start one Gitea workflow each. A workflow whose section is absent from `miniapp.yaml` ends successfully with a notice and builds nothing (`miniapp_config.py plan`). Developers never change or delete the workflows and scripts (section 5.1). The rules below are for the maintainers of the template:
 - The workflows and scripts only read secrets from the environment (`UP_API_URL`, `REGISTRY_USER`, `REGISTRY_TOKEN`, and the token of the running job, `UP_JOB_TOKEN`, with `UP_REPOSITORY`), never from arguments, and never print them. Only the steps that need a secret reference it. Build commands run through `run-build.sh` with `env -i`. That is hygiene, not a boundary: a writer of the repository controls the CI and can read its secrets (`docs/deploy.md`, "Security model"). The real limits are the platform's: a session of 15 minutes for one mini-app, bought with the token of the running job, and no delete right.
 - The version comes from the platform (workflow input); a workflow never invents one. It is checked as a strict semver in the first step of every workflow, in `bundle.py` and in `up_api.py`.
 - An invalid `miniapp.yaml` fails the run (fail closed). Only an absent section skips. The parser refuses control characters, quoted keys, unknown keys and escapes.
-- The backend workflow has two jobs. `build` ends with Kaniko, which replaces the file system of the runner container (an Alpine final stage has no `bash`): nothing runs after it in that job. `release`, a separate job that needs `build` and runs only when it built, makes the last call: `POST .../custom-component/deploy` with `{"tag": "<version>"}`, after the image push. `build` holds `REGISTRY_*`, `release` holds `UP_*`; a test checks both. The frontend and plugin workflows stay single-job: they do not use Kaniko.
-- Retention is the platform's: the organisation API keeps the 5 newest bundles and plugin versions after each publish, the super API keeps the image the component runs and the 2 newest. The CI session (15 minutes, `/ci/token`, bought with the token of the running job) has no delete right: it calls only token, publish and component deploy. The registry account (`REGISTRY_TOKEN`) is per mini-app, in the Gitea organisation of this mini-app, with the right on packages only: it can push and delete packages there, and nowhere else. No workflow, script or test file of this template deletes anything (a test enforces it).
+- The backend workflow has two jobs. `build` ends with Kaniko, which replaces the file system of the runner container (an Alpine final stage has no `bash`): nothing runs after it in that job. `release`, a separate job that needs `build` and runs only when it built, makes the last call: `POST .../custom-component/deploy` with `{"tag": "<version>"}`, after the image push. `build` holds `REGISTRY_*`, `release` holds `UP_*`; a test checks both. The frontend, plugin and widgets workflows stay single-job: they do not use Kaniko.
+- Retention is the platform's: the organisation API keeps the 5 newest bundles, plugin versions and widget versions after each publish, the super API keeps the image the component runs and the 2 newest. The CI session (15 minutes, `/ci/token`, bought with the token of the running job) has no delete right: it calls only token, publish and component deploy. The registry account (`REGISTRY_TOKEN`) is per mini-app, in the Gitea organisation of this mini-app, with the right on packages only: it can push and delete packages there, and nowhere else. No workflow, script or test file of this template deletes anything (a test enforces it).
 - The runner environment `CI_REGISTRY_HOST` (required, no fallback) and `CI_REGISTRY_INSECURE` (the only source of the insecure mode) are read by the image build. `CI_GITEA_URL` is the clone address; the Gitea server URL is its only fallback.
 - The plugin is one ES module (`.js` or `.mjs`): the organisation API refuses anything else.
 - The schema, `miniapp_config.py` and the root `miniapp.yaml` change together; `.gitea/scripts/tests/test_miniapp_config.py` checks that the validator and the schema agree.
@@ -178,7 +178,7 @@ Enforcement:
 1. Read this file, the `AGENTS.md` of the sub-project and the skill `up-miniapp-ci-contract`.
 2. Make the smallest change that does the job. One concern per change. Never touch a protected file (section 5.1).
 3. Run the checks of every sub-project you touched:
-   - `miniapp/`: `npm run check:write && npm run typecheck && npm run build`
+   - `miniapp/`: `npm run check:write && npm run typecheck && npm run build && npm run build:widgets` (the last one only with a `widgets` section)
    - the full list, with the lock checks and the protected-files check: `up-miniapp-ci-contract` section 4
 4. **Run the mandatory final review (section 7), including the security agent (section 7.4).**
 5. Commit and push to `main` as often as possible:

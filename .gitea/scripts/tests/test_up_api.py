@@ -63,6 +63,27 @@ class UpApiTest(LocalHttp):
             self.assertEqual(publish["path"], f"/admin/applications/{APP}/backoffice-plugin/artifacts")
             self.assertIn(b'name="activate"\r\n\r\ntrue', publish["body"])
 
+    def test_publish_widgets_sends_the_manifest_and_activates(self) -> None:
+        with MockServer(token_or((201, {}))) as server, tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "widgets-1.0.1.base64.gz"
+            bundle.write_bytes(b"\x1f\x8bdata")
+            manifest = Path(tmp) / "widgets-1.0.1.json"
+            manifest.write_text('{"manifestVersion":1}')
+            up_api.Client(server.url, APP, REPO, JOB).publish("widgets", "1.0.1", bundle, manifest)
+            publish = server.calls[-1]
+            self.assertEqual(publish["path"], f"/admin/applications/{APP}/widgets/artifacts")
+            self.assertIn(b'name="activate"\r\n\r\ntrue', publish["body"])
+            self.assertIn(b'name="manifest"\r\n\r\n{"manifestVersion":1}', publish["body"])
+            self.assertIn(b'filename="widgets-1.0.1.base64.gz"', publish["body"])
+
+    def test_widgets_without_a_manifest_are_not_published(self) -> None:
+        with MockServer(token_or((201, {}))) as server, tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "widgets-1.0.1.base64.gz"
+            bundle.write_bytes(b"\x1f\x8bdata")
+            with self.assertRaisesRegex(up_api.ci_http.ApiError, "manifest"):
+                up_api.Client(server.url, APP, REPO, JOB).publish("widgets", "1.0.1", bundle)
+            self.assertEqual(server.calls, [])
+
     def test_deploy_sends_the_tag_and_nothing_else(self) -> None:
         with MockServer(token_or((202, {}))) as server:
             up_api.Client(server.url, APP, REPO, JOB).deploy_component("1.4.2")

@@ -1,12 +1,12 @@
 # miniapp: the mini-app (React)
 
-The mini-app users open in the Up app. React + Vite + `@cloudparse/up-miniapps-sdk`. It is the minimal base: one empty home screen, no backend. To add one, see the root `AGENTS.md`, section "Adding a backend or a plugin".
+The mini-app users open in the Up app. React + Vite + `@cloudparse/up-miniapps-sdk`. It is the minimal base: one empty home screen, one example widget (`../docs/widgets.md`), no backend. To add one, see the root `AGENTS.md`, section "Adding a backend or a plugin".
 
 The architecture and the coding rules are in [`AGENTS.md`](AGENTS.md). This file is the beginner guide.
 
 ## How the mini-app is shown
 
-- The SDK is pinned to `@cloudparse/up-miniapps-sdk` 0.20.1. Since 0.17.0 the SDK draws the phone mock by itself on the Up web launcher. Do not add an SDK version older than 0.17.0.
+- The SDK is pinned to `@cloudparse/up-miniapps-sdk` 0.22.0. Since 0.17.0 the SDK draws the phone mock by itself on the Up web launcher. Do not add an SDK version older than 0.17.0.
 - On the Up web launcher on a computer, the mini-app runs inside a phone mock. The person picks the device (Pixel, iPhone, tablet) above the app.
 - On the Up web launcher on a phone, there is no mock: the mini-app fills the screen, like in the Up app. The exit button of the mini-app goes back to the list of mini-apps.
 - You change nothing for this. `<SDKProvider>` reads `window.__UP_RENDER_AS__`, which the launcher sets. The `edgeToEdge` prop of `<SDKProvider>` only changes the simulator you get in a plain browser (`npm run dev`).
@@ -65,10 +65,12 @@ npm run build
 
 The output is `dist/`, one HTML file. The platform builds it the same way.
 
+The widgets have their own build, run after it: `npm run build:widgets` (`../docs/widgets.md`).
+
 ## Deploy from Studio
 
 1. Commit and push to the default branch.
-2. In the platform (Studio), open your mini-app and press **Déployer le frontend**.
+2. In the platform (Studio), open your mini-app and press **Déployer le frontend**, and **Déployer les widgets** when a widget changed.
 
 Details: [`../docs/deploy.md`](../docs/deploy.md).
 

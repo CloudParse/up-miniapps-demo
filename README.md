@@ -1,6 +1,6 @@
 # Up Mini-App Template
 
-The minimal Up mini-app: a React mini-app on top of `@cloudparse/up-miniapps-sdk` with one empty home screen (`miniapp/`). It has no backend and no Studio plugin. Every mini-app project of an organisation starts as a copy of it. It runs in the project's Coder workspace, against the organisation's DEV backend.
+The minimal Up mini-app: a React mini-app on top of `@cloudparse/up-miniapps-sdk` with one empty home screen and one example widget (`miniapp/`). It has no backend and no Studio plugin. Every mini-app project of an organisation starts as a copy of it. It runs in the project's Coder workspace, against the organisation's DEV backend.
 
 Claude Code builds from it: the skills of `.claude/skills/`, the guides of `docs/` and the SDK's own skill `up-miniapp-builder` and Storybook. When the idea needs a backend (`api/`) or an admin page (`plugin/`), Claude adds it (root `AGENTS.md`, "Adding a backend or a plugin").
 
@@ -12,6 +12,8 @@ Run the commands in [`SETUP.md`](SETUP.md) to get started, then read [`AGENTS.md
 
 How it runs in Coder: [`docs/coder.md`](docs/coder.md).
 
+Widgets of the Up home screen and the chat: [`docs/widgets.md`](docs/widgets.md).
+
 How it goes to production (buttons in the platform, Gitea CI, everything configured in `miniapp.yaml`): [`docs/deploy.md`](docs/deploy.md).
 
 The settings of the mini-app (name, description, logo, theme, devices) live in `miniapp.yaml` at the root of each project repository; [`miniapp.schema.json`](miniapp.schema.json) describes the format. See `SETUP.md`, "Settings of the mini-app".
@@ -22,11 +24,12 @@ Agent skills (Claude Code loads them on its own): `.claude/skills/`. The list is
 
 The mini-app reads only `VITE_*` variables (`miniapp/.env.template`). Never put a secret in them: they are inlined into the public bundle. A backend added later reads its own variables (database, cache, bucket, Hub key) from `api/.env` in the workspace and from the platform in production (`docs/deploy.md`, `docs/coder.md`).
 
-## What this template covers (2026-12-09)
+## What this template covers (2026-12-11)
 
 | Area | Covered | Where |
 | --- | --- | --- |
-| SDK | `@cloudparse/up-miniapps-sdk` 0.20.1 pinned. Boot (`initialize`, context, insets), host language, browser bar colour, exit | `miniapp/src/App.tsx`, `miniapp/src/hooks/` |
+| SDK | `@cloudparse/up-miniapps-sdk` 0.22.0 pinned. Boot (`initialize`, context, insets), host language, browser bar colour, exit | `miniapp/src/App.tsx`, `miniapp/src/hooks/` |
+| Widgets | One example widget, `<UpWidgets>`, build and publication | `docs/widgets.md`, `miniapp/src/widgets/` |
 | UI kit | Button, Card, Badge, Input, Switch, Skeleton, Dialog, SegmentedControl, layout shell | `miniapp/src/components/` |
 | Web launcher | Phone mock on a computer, fullscreen on a phone, web host limits with a clear message | `docs/web-launcher.md`, `miniapp/src/lib/errors.ts` |
 | Coder | Workspace, project console (`up-dev`), one-command start `dev-tools/up-dev.sh start`, ports, `AGENTS.local.md` | `docs/coder.md`, `SETUP.md` |
@@ -39,7 +42,7 @@ Not here, on purpose (see the demo repository): the other SDK capabilities (map,
 
 | Package | Version |
 | --- | --- |
-| `@cloudparse/up-miniapps-sdk` | 0.20.1 |
+| `@cloudparse/up-miniapps-sdk` | 0.22.0 |
 | react, react-dom | 19.3.1 |
 | vite, tailwindcss, typescript | 8.3.8, 4.3.5, 7.0.2 |
 | maplibre-gl, jotai, lucide-react, biome | 6.19.0, 3.0.2, 1.78.0, 2.6.8 |

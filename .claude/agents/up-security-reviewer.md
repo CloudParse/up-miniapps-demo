@@ -45,6 +45,11 @@ Rules:
 - `api/configs/config.toml` holds only the DEV shared defaults, never real values.
 - `miniapp/`: no secret in any `VITE_*` variable or source file. Everything there ships to the public bundle.
 
+### Widgets (`miniapp/src/widgets/`)
+- No direct network call (`fetch`, `XMLHttpRequest`, WebSocket, image or script URL): data comes from the context and `widget.fetch()`.
+- `params` and `viewer` are written with `textContent`, never `innerHTML`. `params` is untrusted.
+- No secret: the bundle is public.
+
 ### API (`api/`)
 - Every new route has a chosen access level: public, `CurrentUserDep`, or `require_admin`. A route that reads or changes user data is not public.
 - Token checks stay intact: ES256 only, `exp`, `aud` = app uuid. No `verify=False`, no algorithm list widened, no audience check removed.

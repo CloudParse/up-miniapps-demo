@@ -51,11 +51,12 @@ With an `api/`: `GET /api/v1/resources` (signed in) tells whether the database, 
 
 ## Deploying
 
-- An admin of the organisation presses the Studio buttons "Déployer le backend", "Déployer le frontend" and "Déployer le plugin".
-- Each button starts one workflow of `.gitea/workflows/`: `deploy-backend.yml`, `deploy-frontend.yml`, `deploy-plugin.yml`. They run on the organisation's runner.
+- An admin of the organisation presses the Studio buttons "Déployer le backend", "Déployer le frontend", "Déployer le plugin" and "Déployer les widgets".
+- Each button starts one workflow of `.gitea/workflows/`: `deploy-backend.yml`, `deploy-frontend.yml`, `deploy-plugin.yml`, `deploy-widgets.yml`. They run on the organisation's runner.
 - The backend workflow builds `api/Dockerfile` with the port `api.port`.
 - The frontend workflow publishes the `index.base64.gz` of `up-sdk build` as `miniapp-<version>.base64.gz`.
 - The plugin workflow publishes the plugin module.
+- The widgets workflow publishes the widget bundle and its manifest (`docs/widgets.md`).
 - A workflow whose section is missing from `miniapp.yaml` does nothing and ends green. Never change or delete a workflow (`AGENTS.md` section 5.1).
 - The platform picks the version: patch + 1.
 - Never change `.gitea/`: only the maintainers of the template do.
