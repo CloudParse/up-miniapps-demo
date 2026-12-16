@@ -102,10 +102,10 @@ The deployment mode is chosen in Studio, in the settings of the mini-app. It is 
 
 | Mode | What is published | For |
 | --- | --- | --- |
-| URL (default) | The files `up-sdk build` writes in `out` (`index.html` at the root, chunks and assets beside it), as one zip. The platform hosts them at `https://<slug>--app--<org>.<apps domain>/`, and the shell opens that address. | Every app, large ones included. Needs the network. |
+| URL (default for new mini-apps) | The files `up-sdk build` writes in `out` (`index.html` at the root, chunks and assets beside it), as one zip. The platform hosts them at `https://<slug>--app--<org>.<apps domain>/`, and the shell opens that address. | Every app, large ones included. Needs the network. |
 | GZ | `index.base64.gz` (gzip of the base64 of the single-file HTML). The shell downloads it and keeps it on the phone. | Small apps that must work offline. |
 
-The URL mode needs `@cloudparse/up-miniapps-sdk` 0.26.0 or newer: an older `up-sdk build` ignores the mode and writes a GZ bundle, and the job fails with a message saying so. An organisation that hosts no builds has the GZ mode only.
+The default is URL for a new mini-app. A mini-app created before the URL mode stays GZ until an admin changes it in Studio. The URL mode needs `@cloudparse/up-miniapps-sdk` 0.26.0 or newer: an older `up-sdk build` ignores the mode and writes a GZ bundle, and the job fails with a message saying so. An organisation that hosts no builds has the GZ mode only.
 
 ### What the frontend workflow does
 1. Checks the version and reads `miniapp.yaml` (nothing to do without a `miniapp` section).

@@ -34,7 +34,7 @@ The mini-app reads only `VITE_*` variables (`miniapp/.env.template`). Never put 
 | Web launcher | Phone mock on a computer, fullscreen on a phone, web host limits with a clear message | `docs/web-launcher.md`, `miniapp/src/lib/errors.ts` |
 | Coder | Workspace, project console (`up-dev`), one-command start `dev-tools/up-dev.sh start`, ports, `AGENTS.local.md` | `docs/coder.md`, `SETUP.md` |
 | Deploy | `miniapp.yaml`, buttons in the Studio, Gitea CI | `docs/deploy.md`, `miniapp.yaml` |
-| Deployment modes | URL (default, hosted files, any size, needs the network) or GZ (one bundle kept on the phone, small offline apps), chosen in Studio and read by the CI. URL needs SDK 0.26.0 | `docs/deploy.md` "Deployment modes", `.gitea/workflows/deploy-frontend.yml` |
+| Deployment modes | URL (default for new mini-apps, hosted files, any size, needs the network) or GZ (one bundle kept on the phone, small offline apps), chosen in Studio and read by the CI. URL needs SDK 0.26.0 | `docs/deploy.md` "Deployment modes", `.gitea/workflows/deploy-frontend.yml` |
 | Agent skills | Project, start, CI contract, platform guide, frontend, API (for adding a backend), web launcher, realtime, security reviewer. Welcome message at each `claude` start | `.claude/skills/`, `.claude/agents/` |
 
 Not here, on purpose (see the demo repository): the other SDK capabilities (map, journeys, QR codes, realtime, storage, payment, account), `api/`, `plugin/`.
