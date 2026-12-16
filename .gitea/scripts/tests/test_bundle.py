@@ -313,6 +313,50 @@ class UrlBuildTest(unittest.TestCase):
                 bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
         self.assertFalse((self.root / "dist-ci/miniapp-1.2.3.zip").exists())
 
+    def test_the_rules_of_the_organisation_api_are_checked_before_the_upload(self) -> None:
+        refused = {
+            "assets/run.php": "extension",
+            "assets/noext": "extension",
+            "assets/app.exe.gz": "compressed",
+            "assets/app.gz.br": "compressed",
+            "assets/a$b.js": "character",
+        }
+        for name, message in refused.items():
+            with self.subTest(name):
+                shutil.rmtree(self.dist, ignore_errors=True)
+                self.make_url_build()
+                (self.dist / name).write_text("x")
+                with self.assertRaisesRegex(mc.ConfigError, message):
+                    bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
+                self.assertFalse((self.root / "dist-ci/miniapp-1.2.3.zip").exists())
+
+    def test_names_that_differ_only_by_case_are_refused(self) -> None:
+        """Checked on the list: a case-insensitive file system (macOS) cannot hold both files."""
+        self.make_url_build()
+        files = [("assets/App.js", self.dist / "index.html"), ("assets/app.js", self.dist / "index.html")]
+        with self.assertRaisesRegex(mc.ConfigError, "twice"):
+            bundle._check_url_build(files, "miniapp/dist")
+
+    def test_allowed_names_pass(self) -> None:
+        self.make_url_build()
+        for name in ("assets/app.js.br", "assets/data.json.gz", "assets/Ünïcode (1)+@_.mjs", "assets/app.js.map", "site.webmanifest"):
+            (self.dist / name).write_text("x")
+        with zipfile.ZipFile(bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))) as archive:
+            self.assertIn("assets/app.js.br", archive.namelist())
+
+    def test_the_count_and_size_caps_are_checked(self) -> None:
+        cases = {
+            "URL_MAX_FILES": (2, "3 files, the limit is 2"),
+            "URL_MAX_FILE_BYTES": (10, "more than"),
+            "URL_MAX_UNPACKED_BYTES": (20, "unpacked"),
+        }
+        for limit, (value, message) in cases.items():
+            with self.subTest(limit):
+                shutil.rmtree(self.dist, ignore_errors=True)
+                self.make_url_build()
+                with mock.patch.object(bundle, limit, value), self.assertRaisesRegex(mc.ConfigError, message):
+                    bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
+
     def test_version_and_output_folder_are_checked(self) -> None:
         self.make_url_build()
         with self.assertRaises(mc.ConfigError):

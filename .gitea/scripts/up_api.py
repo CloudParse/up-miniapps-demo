@@ -111,10 +111,12 @@ class Client:
             if manifest_path is None:
                 raise ci_http.ApiError(0, "publishing widgets needs their manifest (--manifest)")
             fields["manifest"] = manifest_path.read_text(encoding="utf-8")
-        body, content_type = ci_http.multipart(fields, "file", file_path.name, file_path.read_bytes())
-        headers = {"Authorization": f"Bearer {self.token()}", "Content-Type": content_type, "Accept": "application/json"}
         try:
-            return ci_http.request("POST", self._publish_url(kind), headers=headers, body=body)
+            # the body is checked (names, values) and the file opened before the session is asked for
+            with ci_http.MultipartFile(fields, "file", file_path) as body:
+                token = self.token()
+                headers = {"Authorization": f"Bearer {token}", "Content-Type": body.content_type, "Accept": "application/json"}
+                return ci_http.request("POST", self._publish_url(kind), headers=headers, body=body)
         except ci_http.ApiError as error:
             if error.code in MODE_REFUSALS:
                 raise ci_http.ApiError(error.status, MODE_REFUSALS[error.code], error.code) from error

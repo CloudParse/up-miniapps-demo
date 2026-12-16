@@ -6,6 +6,7 @@ A development cluster whose TLS is signed by a local CA sets UP_CI_EXTRA_CA_FILE
 added to the system trust, never replacing it.
 """
 
+import io
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import ssl
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -68,8 +70,9 @@ def check_url(url: str) -> None:
     raise ApiError(0, "refusing a non-https URL (set UP_CI_ALLOW_HTTP=true only on a local development cluster)")
 
 
-def multipart(fields: dict[str, str], file_field: str, filename: str, content: bytes) -> tuple[bytes, str]:
-    """Encode a multipart/form-data body; names, filename and field values are checked, never escaped."""
+def _multipart_frame(fields: dict[str, str], file_field: str, filename: str) -> tuple[bytes, bytes, str]:
+    """What comes before and after the file content of a multipart/form-data body; names, filename and values are checked, never
+    escaped."""
     for name in (*fields, file_field, filename):
         if not _SAFE_NAME.match(name):
             raise ApiError(0, f"refusing the multipart name {name!r}: letters, digits, '.', '_' and '-' only")
@@ -85,11 +88,48 @@ def multipart(fields: dict[str, str], file_field: str, filename: str, content: b
             f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
             "Content-Type: application/octet-stream\r\n\r\n"
         ).encode()
-        + content
-        + b"\r\n"
     )
-    parts.append(f"--{boundary}--\r\n".encode())
-    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+    return b"".join(parts), f"\r\n--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
+
+
+def multipart(fields: dict[str, str], file_field: str, filename: str, content: bytes) -> tuple[bytes, str]:
+    """Encode a multipart/form-data body in memory (small bodies; a file upload uses MultipartFile)."""
+    head, tail, content_type = _multipart_frame(fields, file_field, filename)
+    return head + content + tail, content_type
+
+
+class MultipartFile(io.RawIOBase):
+    """A multipart/form-data body read from the file as it is sent: the file is never held in memory (a URL build is up to 150 MB).
+    `length` is the exact size of the body, for Content-Length. Use it as a context manager: it closes the file."""
+
+    def __init__(self, fields: dict[str, str], file_field: str, path: Path) -> None:
+        super().__init__()
+        head, tail, self.content_type = _multipart_frame(fields, file_field, path.name)
+        self._file = open(path, "rb")  # noqa: SIM115 (closed by close())
+        size = os.fstat(self._file.fileno()).st_size
+        self.length = len(head) + size + len(tail)
+        self._parts: list[Any] = [io.BytesIO(head), self._file, io.BytesIO(tail)]
+
+    def readable(self) -> bool:
+        return True
+
+    def read(self, size: int = -1) -> bytes:
+        chunks: list[bytes] = []
+        while self._parts and (size < 0 or size > 0):
+            chunk = self._parts[0].read(size if size > 0 else -1)
+            if not chunk:
+                self._parts.pop(0)
+                continue
+            chunks.append(chunk)
+            if size > 0:
+                size -= len(chunk)
+        return b"".join(chunks)
+
+    def close(self) -> None:
+        file = getattr(self, "_file", None)  # absent when __init__ refused the names before opening the file
+        if file is not None:
+            file.close()
+        super().close()
 
 
 _CODE = re.compile(r"^[a-z0-9_]{1,64}$")
@@ -115,12 +155,16 @@ def request(
     url: str,
     *,
     headers: dict[str, str] | None = None,
-    body: bytes | None = None,
+    body: "bytes | MultipartFile | None" = None,
     timeout: int = TIMEOUT_SECONDS,
 ) -> Any:
-    """Send a request and return the decoded JSON answer (None for an empty body)."""
+    """Send a request and return the decoded JSON answer (None for an empty body). A MultipartFile body is streamed with its
+    Content-Length."""
     check_url(url)
-    req = urllib.request.Request(url, data=body, method=method, headers=headers or {})  # noqa: S310
+    headers = dict(headers or {})
+    if isinstance(body, MultipartFile):
+        headers["Content-Length"] = str(body.length)
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)  # noqa: S310
     try:
         with _get_opener().open(req, timeout=timeout) as response:
             raw = response.read()

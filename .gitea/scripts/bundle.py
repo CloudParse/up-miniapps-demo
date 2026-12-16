@@ -11,7 +11,8 @@ copied, never rebuilt.
 The URL-mode zip (story 095) holds the files `up-sdk build --mode url` wrote in miniapp.out, with index.html at its root. It is
 deterministic: sorted names, a fixed date and fixed permissions, so the same build gives the same bytes. .DS_Store and Thumbs.db are left
 out. It refuses a folder that still holds index.base64.gz (an SDK older than 0.26.0 ignores the URL mode and builds a GZ bundle), a link
-or a special file in the folder, and a zip over MAX_URL_ZIP_BYTES (the limit of the organisation API).
+or a special file in the folder, a zip over MAX_URL_ZIP_BYTES, and a build the organisation API would refuse (URL_* rules: file count,
+names, extensions, sizes), before anything is uploaded.
 Refuses a symbolic link anywhere on the way, a path that leaves the repository, an output folder inside the sources, a hard link,
 a mini-app file that is not a complete gzip of base64 of UTF-8 text (or is over MAX_COMPRESSED_BYTES compressed, MAX_HTML_BYTES decoded),
 more than MAX_PLUGIN_BYTES for the plugin module, a widget bundle over MAX_WIDGET_COMPRESSED_BYTES compressed or
@@ -27,6 +28,7 @@ import re
 import shutil
 import stat
 import sys
+import unicodedata
 import zipfile
 import zlib
 from pathlib import Path
@@ -47,6 +49,20 @@ MAX_WIDGET_MANIFEST_BYTES = 16 * 1024
 MAX_URL_ZIP_BYTES = 150 * 1024 * 1024  # the zip of a URL-mode build: the organisation API refuses more (story 052 game builds)
 URL_INDEX = "index.html"  # at the root of a URL-mode build: the address of the mini-app serves it
 URL_IGNORED = frozenset({".DS_Store", "Thumbs.db"})  # files a desktop adds that carry nothing
+# The rules of the organisation API for a URL-mode build (up/backend internal/gamebuild, validation "static"), checked here so that a
+# refused build fails before the upload. The server checks them again: these copies only fail faster.
+URL_MAX_FILES = 2000
+URL_MAX_FILE_BYTES = 100 * 1024 * 1024
+URL_MAX_UNPACKED_BYTES = 400 * 1024 * 1024
+URL_MAX_NAME_BYTES = 1024
+URL_EXTENSIONS = frozenset(
+    {
+        "html", "js", "json", "css", "png", "jpg", "jpeg", "webp", "svg", "ico", "wasm", "data", "unityweb",
+        "mp3", "ogg", "wav", "mp4", "webm", "ttf", "otf", "woff", "woff2", "txt", "bin", "br", "gz",
+        "mjs", "map", "gif", "avif", "webmanifest",
+    }
+)
+_NAME_PUNCTUATION = frozenset("._-+@()/ ")
 _ZIP_DATE = (1980, 1, 1, 0, 0, 0)  # the earliest date a zip can hold: the same build gives the same bytes
 _WHITESPACE = re.compile(rb"\s+")
 
@@ -167,6 +183,43 @@ def _url_build_files(folder: Path, relative: str) -> list[tuple[str, Path]]:
     return sorted(files)
 
 
+def _extension(name: str) -> str:
+    """The extension of the last segment, lower case, without the dot ("" when there is none)."""
+    base = name.rsplit("/", 1)[-1]
+    return base.rsplit(".", 1)[-1].lower() if "." in base else ""
+
+
+def _check_url_build(files: list[tuple[str, Path]], relative: str) -> None:
+    """The rules the organisation API applies to a URL-mode build: file count, names, extensions, sizes."""
+    if len(files) > URL_MAX_FILES:
+        raise miniapp_config.ConfigError(f"miniapp: {relative} holds {len(files)} files, the limit is {URL_MAX_FILES}")
+    seen: set[str] = set()
+    unpacked = 0
+    for name, path in files:
+        if len(name.encode("utf-8")) > URL_MAX_NAME_BYTES:
+            raise miniapp_config.ConfigError(f"miniapp: a path of {relative} is longer than {URL_MAX_NAME_BYTES} bytes")
+        if not all(ch.isalpha() or unicodedata.category(ch) == "Nd" or ch in _NAME_PUNCTUATION for ch in name):
+            raise miniapp_config.ConfigError(
+                f"miniapp: {name!r} holds a character a build file may not carry (allowed: letters, digits, space and . _ - + @ ( ) /)"
+            )
+        if name.lower() in seen:
+            raise miniapp_config.ConfigError(f"miniapp: {name!r} appears twice (names are compared without case)")
+        seen.add(name.lower())
+        extension = _extension(name)
+        if extension not in URL_EXTENSIONS:
+            raise miniapp_config.ConfigError(f"miniapp: {name!r} has an extension a build may not carry ('.{extension}')")
+        if extension in ("br", "gz"):
+            inner = _extension(name[: -len(extension) - 1])
+            if inner in ("", "br", "gz") or inner not in URL_EXTENSIONS:
+                raise miniapp_config.ConfigError(f"miniapp: {name!r} is compressed but its content type ('.{inner}') is not allowed")
+        size = path.stat().st_size
+        if size > URL_MAX_FILE_BYTES:
+            raise miniapp_config.ConfigError(f"miniapp: {name!r} is more than {URL_MAX_FILE_BYTES // (1024 * 1024)} MB")
+        unpacked += size
+        if unpacked > URL_MAX_UNPACKED_BYTES:
+            raise miniapp_config.ConfigError(f"miniapp: {relative} is more than {URL_MAX_UNPACKED_BYTES // (1024 * 1024)} MB unpacked")
+
+
 def pack_miniapp_url(config: dict[str, Any], version: str, out_dir: Path, root: Path | None = None) -> Path:
     """Zips the URL-mode build of miniapp.out into dist-ci/miniapp-<version>.zip, index.html at the root."""
     miniapp_config.check_version(version)
@@ -184,6 +237,7 @@ def pack_miniapp_url(config: dict[str, Any], version: str, out_dir: Path, root: 
             "or choose the GZ mode in Studio"
         )
     files = _url_build_files(folder, relative)
+    _check_url_build(files, relative)
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"miniapp-{version}.zip"
     with os.fdopen(_open_new(target), "wb") as raw, zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as archive:

@@ -20,16 +20,16 @@ if [[ -z "$dir" || -z "$build" ]]; then
   exit 1
 fi
 
-# `env -i` needs one NAME=value argument: CI stands in when there is no mode (it is set to true below anyway).
-mode_env="CI=true"
+home="$(mktemp -d)"
+trap 'rm -rf "$home"' EXIT
+# The whole environment of the build: never empty, so "${build_env[@]}" is safe under `set -u` on bash 3.2 too.
+build_env=(PATH="$PATH" HOME="$home" TMPDIR="$home" CI=true)
 if [[ "$section" == miniapp && -n "${UP_DEPLOY_MODE:-}" ]]; then
   case "$UP_DEPLOY_MODE" in url | gz) ;; *) echo "run-build: UP_DEPLOY_MODE must be url or gz" >&2; exit 1 ;; esac
-  mode_env="UP_DEPLOY_MODE=$UP_DEPLOY_MODE"
+  build_env+=(UP_DEPLOY_MODE="$UP_DEPLOY_MODE")
   echo "run-build: deployment mode $UP_DEPLOY_MODE"
 fi
 
-home="$(mktemp -d)"
-trap 'rm -rf "$home"' EXIT
 cd "$dir"
 echo "run-build: $section: $build"
-env -i PATH="$PATH" HOME="$home" TMPDIR="$home" CI=true "$mode_env" sh -c "$build"
+env -i "${build_env[@]}" sh -c "$build"

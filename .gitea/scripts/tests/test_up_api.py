@@ -238,6 +238,40 @@ class HostedBuildPublishTest(LocalHttp):
             self.assertNotIn(b'name="changelog"', publish["body"])
             self.assertNotIn(b'name="activate"', publish["body"])
 
+    def test_the_file_is_streamed_with_an_exact_length(self) -> None:
+        with MockServer(token_or((201, {}))) as server, tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "miniapp-1.0.1.zip"
+            content = os.urandom(300_000)
+            build.write_bytes(content)
+            with mock.patch.object(Path, "read_bytes", side_effect=AssertionError("the file must not be read whole")):
+                up_api.Client(server.url, APP, REPO, JOB).publish("miniapp-url", "1.0.1", build)
+            publish = server.calls[-1]
+            self.assertEqual(int(publish["headers"]["content-length"]), len(publish["body"]))
+            self.assertNotIn("transfer-encoding", publish["headers"])
+            boundary = publish["headers"]["content-type"].split("boundary=")[1]
+            self.assertIn(content + f"\r\n--{boundary}--\r\n".encode(), publish["body"])
+            self.assertTrue(publish["body"].endswith(f"--{boundary}--\r\n".encode()))
+
+    def test_the_streamed_body_equals_the_in_memory_one(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "b.zip"
+            path.write_bytes(b"abc" * 5000)
+            with mock.patch("uuid.uuid4", return_value=mock.Mock(hex="fixed")):
+                expected, content_type = ci_http.multipart({"version": "1.0.0"}, "file", "b.zip", path.read_bytes())
+                with ci_http.MultipartFile({"version": "1.0.0"}, "file", path) as body:
+                    streamed = b"".join(iter(lambda: body.read(1000), b""))
+                    self.assertEqual(body.length, len(expected))
+                    self.assertEqual(body.content_type, content_type)
+            self.assertEqual(streamed, expected)
+
+    def test_a_bad_file_name_never_asks_for_a_session(self) -> None:
+        with MockServer(token_or((201, {}))) as server, tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "a b.zip"
+            bad.write_bytes(b"x")
+            with self.assertRaises(ci_http.ApiError):
+                up_api.Client(server.url, APP, REPO, JOB).publish("miniapp-url", "1.0.1", bad)
+            self.assertEqual(server.calls, [])
+
     def test_mode_refusals_are_readable(self) -> None:
         cases = {
             ("miniapp-url", "deploy_mode_gz"): "set to the GZ mode in Studio",

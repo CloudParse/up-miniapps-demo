@@ -239,6 +239,23 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("0.26.0", result.log)
         self.assertEqual(self.calls(server), self.MODE_CALLS)
 
+    def test_run_build_refuses_an_unknown_mode_and_builds_nothing(self) -> None:
+        env = {**os.environ, "UP_DEPLOY_MODE": "zip"}
+        result = subprocess.run([str(self.src / ".gitea/scripts/run-build.sh"), "miniapp"], cwd=self.src, env=env, capture_output=True, text=True)  # noqa: S603
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("UP_DEPLOY_MODE must be url or gz", result.stderr)
+        self.assertFalse((self.src / "miniapp" / "dist").exists())
+
+    def test_run_build_gives_the_mode_to_the_miniapp_build_only(self) -> None:
+        probe = self.src / "probe.txt"
+        build = f"env > {probe}"
+        (self.src / "miniapp.yaml").write_text(CONFIG.replace(GZ_BUILD, f'"{build}"').replace('"mkdir -p dist && printf \'export default 1;\' > dist/plugin.mjs"', f'"{build}"'))
+        env = {**os.environ, "UP_DEPLOY_MODE": "url"}
+        for section, expected in (("miniapp", True), ("plugin", False)):
+            with self.subTest(section):
+                subprocess.run([str(self.src / ".gitea/scripts/run-build.sh"), section], cwd=self.src, env=env, check=True, capture_output=True)  # noqa: S603
+                self.assertEqual("UP_DEPLOY_MODE=url" in probe.read_text().splitlines(), expected)
+
     def test_a_mode_refusal_of_the_publish_is_readable(self) -> None:
         self.use_url_build()
 

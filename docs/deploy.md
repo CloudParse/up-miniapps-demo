@@ -130,7 +130,7 @@ The default is URL for a new mini-app. A mini-app created before the URL mode st
 
 The Up app downloads the new version on the phones that have the widgets. The upload refuses a bundle over 300 KB gzipped or 1 MB of HTML, and a manifest over 16 KB.
 
-The packing step refuses a symbolic link, a path that leaves the repository, an output folder that overlaps the sources, a hard link, a URL-mode zip over 150 MB, an `index.base64.gz` that is over 18 MB, that is not one complete gzip stream, or whose content is not the base64 of UTF-8 HTML of at most 64 MB. The plugin module must be a `.js` or `.mjs` file of at most 5 MB (the limit of the organisation API).
+The packing step refuses a symbolic link, a path that leaves the repository, an output folder that overlaps the sources, a hard link, a URL-mode build the organisation API would refuse (over 2000 files, a file over 100 MB, over 400 MB unpacked, an extension outside its allow-list, a name with a character other than letters, digits, space and `. _ - + @ ( ) /`, two names that differ only by case) or whose zip is over 150 MB, an `index.base64.gz` that is over 18 MB, that is not one complete gzip stream, or whose content is not the base64 of UTF-8 HTML of at most 64 MB. The plugin module must be a `.js` or `.mjs` file of at most 5 MB (the limit of the organisation API).
 
 ## Security model
 
