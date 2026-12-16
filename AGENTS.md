@@ -43,7 +43,7 @@ Up shell (phone) ──hosts the mini-app in a WebView; the SDK bridge talks to 
 | `SETUP.md` | The commands, in order. |
 | `miniapp.yaml` | The settings of the mini-app: identity and display (name, description, logo, theme, devices) and the deployment sections. It holds the `miniapp` and `widgets` sections. The platform replaces the identity and display values once, at creation, and never rewrites the file afterwards. |
 | `miniapp.schema.json` | The format of `miniapp.yaml` (versions 1 and 2). |
-| `.gitea/workflows/` | `deploy-backend.yml`, `deploy-frontend.yml` (mini-app bundle only), `deploy-plugin.yml` and `deploy-widgets.yml`, started by the platform (`workflow_dispatch`, input `version`), run on the organisation's runner `up-ci`. A workflow whose section is absent from `miniapp.yaml` ends successfully and builds nothing. |
+| `.gitea/workflows/` | `deploy-backend.yml`, `deploy-frontend.yml` (the mini-app, in the URL or GZ mode chosen in Studio), `deploy-plugin.yml` and `deploy-widgets.yml`, started by the platform (`workflow_dispatch`, input `version`), run on the organisation's runner `up-ci`. A workflow whose section is absent from `miniapp.yaml` ends successfully and builds nothing. |
 | `.gitea/scripts/` | The CI scripts (standard library Python and one shell script) and their tests: run `.gitea/scripts/check.sh`. |
 | `.gitlab-ci.yml` | One manual job, `github-mirror`: pushes `main` to GitHub. |
 | `dev-tools/` | `up-dev.sh` (start, stop, status and logs of the parts that exist), the project console, the Host guard and their tests. |

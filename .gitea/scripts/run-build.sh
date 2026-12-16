@@ -4,6 +4,7 @@
 # `env -i` keeps the runner's variables (CI_*, the Gitea token, anything a step exported) away from the build command, and a
 # fresh HOME keeps it away from the runner's home. This is hygiene, NOT a security boundary: the repository's own workflow
 # and scripts decide what runs, and a writer of the repository can change them (docs/deploy.md, "Security model").
+# The miniapp build also gets UP_DEPLOY_MODE (url or gz, read from the platform by the workflow, story 095): `up-sdk build` reads it.
 # Usage: run-build.sh miniapp|plugin|widgets
 set -euo pipefail
 
@@ -19,8 +20,16 @@ if [[ -z "$dir" || -z "$build" ]]; then
   exit 1
 fi
 
+# `env -i` needs one NAME=value argument: CI stands in when there is no mode (it is set to true below anyway).
+mode_env="CI=true"
+if [[ "$section" == miniapp && -n "${UP_DEPLOY_MODE:-}" ]]; then
+  case "$UP_DEPLOY_MODE" in url | gz) ;; *) echo "run-build: UP_DEPLOY_MODE must be url or gz" >&2; exit 1 ;; esac
+  mode_env="UP_DEPLOY_MODE=$UP_DEPLOY_MODE"
+  echo "run-build: deployment mode $UP_DEPLOY_MODE"
+fi
+
 home="$(mktemp -d)"
 trap 'rm -rf "$home"' EXIT
 cd "$dir"
 echo "run-build: $section: $build"
-env -i PATH="$PATH" HOME="$home" TMPDIR="$home" CI=true sh -c "$build"
+env -i PATH="$PATH" HOME="$home" TMPDIR="$home" CI=true "$mode_env" sh -c "$build"

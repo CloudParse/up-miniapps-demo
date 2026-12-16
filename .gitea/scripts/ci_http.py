@@ -25,9 +25,11 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f  ]")
 class ApiError(RuntimeError):
     """An HTTP call failed: status 0 means the server could not be reached or the call was refused locally."""
 
-    def __init__(self, status: int, message: str) -> None:
+    def __init__(self, status: int, message: str, code: str = "") -> None:
         super().__init__(f"HTTP {status}: {message}" if status else message)
         self.status = status
+        # the stable error code of the answer (`code` of the JSON body), empty when the server sent none
+        self.code = code
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -90,16 +92,22 @@ def multipart(fields: dict[str, str], file_field: str, filename: str, content: b
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
-def _error_message(raw: bytes, reason: str) -> str:
-    """The server's message, without control characters and cut short: it ends up in a public CI log."""
-    message = reason
+_CODE = re.compile(r"^[a-z0-9_]{1,64}$")
+
+
+def _error_details(raw: bytes, reason: str) -> tuple[str, str]:
+    """The server's message, without control characters and cut short (it ends up in a public CI log), and its stable code."""
+    message, code = reason, ""
     try:
         body = json.loads(raw)
     except ValueError:
         body = None
     if isinstance(body, dict):
         message = str(body.get("message") or body.get("error") or reason)
-    return _CONTROL.sub(" ", message)[:MAX_ERROR_TEXT]
+        raw_code = body.get("code")
+        if isinstance(raw_code, str) and _CODE.match(raw_code):
+            code = raw_code
+    return _CONTROL.sub(" ", message)[:MAX_ERROR_TEXT], code
 
 
 def request(
@@ -120,7 +128,8 @@ def request(
         with error:
             if 300 <= error.code < 400:
                 raise ApiError(error.code, "the server redirected the request; redirects are never followed") from error
-            raise ApiError(error.code, _error_message(error.read(), error.reason)) from error
+            message, code = _error_details(error.read(), error.reason)
+            raise ApiError(error.code, message, code) from error
     except urllib.error.URLError as error:
         raise ApiError(0, f"cannot reach {urlsplit(url).netloc}: {error.reason}") from error
     try:

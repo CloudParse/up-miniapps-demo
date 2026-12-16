@@ -150,7 +150,7 @@ Steps:
 
 What each button does:
 - **Déployer le backend**: builds `api/Dockerfile`, pushes the image to the Gitea registry, deploys that version.
-- **Déployer le frontend**: builds `miniapp/`, publishes the `index.base64.gz` of `up-sdk build` (gzip of the base64 of the single-file HTML) for the Up app and the web.
+- **Déployer le frontend**: builds `miniapp/` and publishes it for the Up app and the web, in the mode chosen in Studio. URL (default): the built files are hosted at the mini-app's address, for apps of any size, needs the network. GZ: one `index.base64.gz` the phone keeps, for small apps that must work offline.
 - **Déployer les widgets**: publishes the widgets of the home screen and the chat (`docs/widgets.md`). The button needs a `widgets` section in `miniapp.yaml`.
 - **Déployer le plugin**: publishes one ES module for the organisation's backoffice. The button shows only when `miniapp.yaml` has a `plugin` section.
 

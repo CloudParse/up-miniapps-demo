@@ -64,11 +64,13 @@ Also forbidden for these files:
 - The API refuses to start in production on the DEV defaults (`HUB_APP_UUID`, `HUB_CLIENT_SECRET`). Never remove that check.
 
 ### `miniapp/` (frontend workflow)
-- `npm run build` must run `up-sdk build`. The CI publishes `out/index.base64.gz`, which only `up-sdk build` writes. Without it the job fails.
+- `npm run build` must run `up-sdk build`. The CI reads the deployment mode chosen in Studio and gives it to the build as `UP_DEPLOY_MODE` (`url` or `gz`). Never pass `--mode` in `package.json` or `miniapp.yaml`: the mode comes from Studio only.
+  - URL: the CI zips every file of `out` (`index.html` at the root) and publishes it as a hosted build. It needs `@cloudparse/up-miniapps-sdk` 0.26.0 or newer: an older SDK writes `index.base64.gz` and the job fails. Asset paths stay relative (no absolute Vite `base`).
+  - GZ: the CI publishes `out/index.base64.gz`, which only `up-sdk build` writes. Without it the job fails.
 - `out` is `dist`. Keep `miniapp.yaml` `miniapp.out` equal to the real output folder.
 - The CI runs `npm ci`: `package-lock.json` is committed and matches `package.json`. After a dependency change run `npm install` and commit the lock.
 - The build runs with an empty environment (`run-build.sh`, `env -i`). It must not need any environment variable or secret. In a production build `miniapp/src/config/env.ts` reads no variable (the `import.meta.env.PROD` branch).
-- Size limits: `index.base64.gz` at most 18 MiB, the HTML at most 64 MiB.
+- Size limits: URL zip at most 150 MiB. GZ: `index.base64.gz` at most 18 MiB, the HTML at most 64 MiB.
 
 ### Widgets (widgets workflow, only with a `widgets` section)
 - `npm run build:widgets` must run `up-sdk build-widgets`. The CI publishes `out/widget.base64.gz` and `out/widgets.json`, which only that command writes.
@@ -91,7 +93,8 @@ This list is the reference. `AGENTS.md` section 6 points here.
 (cd api && uv lock --check)
 (cd api && uv run ruff format . && uv run ruff check . && uv run mypy app tests && uv run pytest)
 (cd miniapp && npm ci)                              # when miniapp/package.json changed: fails if package-lock.json is out of sync
-(cd miniapp && npm run check:write && npm run typecheck && npm run build && test -f dist/index.base64.gz)
+(cd miniapp && npm run check:write && npm run typecheck && npm run build && test -f dist/index.base64.gz)   # GZ build, the default of a local build
+(cd miniapp && UP_DEPLOY_MODE=url npm run build && test -f dist/index.html && test ! -e dist/index.base64.gz)   # URL build, needs SDK 0.26.0
 (cd miniapp && npm run build:widgets && test -f dist/widget.base64.gz)   # only with a `widgets` section
 python3 .gitea/scripts/miniapp_config.py validate   # in a mini-app project; the template fails it on purpose (placeholder uuid)
 ```

@@ -3,7 +3,7 @@
 A mini-app goes to production from the Up platform, with buttons. Everything the platform needs to know lives in `miniapp.yaml` at the root of this repository. You only open the platform to deploy.
 
 - **Déployer le backend**: builds `api/` into a Docker image, pushes it to your organisation's Gitea registry and asks the platform to deploy that version.
-- **Déployer le frontend**: builds `miniapp/` and publishes the mini-app bundle.
+- **Déployer le frontend**: builds `miniapp/` and publishes it in the deployment mode chosen in Studio (URL or GZ, see "Deployment modes").
 - **Déployer le plugin**: builds `plugin/` and publishes the backoffice plugin. It is shown only when `miniapp.yaml` has a `plugin` section.
 - **Déployer les widgets**: builds the widgets of `miniapp/` and publishes them (`docs/widgets.md`).
 
@@ -97,11 +97,24 @@ The workflow never changes the component itself and its scripts never delete an 
 
 The `Dockerfile` of this template pins its base images by tag and digest, runs as user `10001`, keeps `/app` read-only for that user, listens on `SERVER_PORT` (`api.port`) and sets `ENVIRONMENT=production`. Never set `ENVIRONMENT` in the Studio component variables: `development` turns on `/docs`, the demo routes and the local CORS rules. `config.toml` defaults to `production` when nothing sets it, and only a local `api/.env` (which has `ENVIRONMENT=development`) switches to development. It has no `HEALTHCHECK`: the platform probes `api.healthPath` through Kubernetes. In production the platform sets `HUB_APP_UUID` (the UUID of the mini-app) and `HUB_CLIENT_SECRET` (a secret it generates once, keeps in Vault and registers on the organization's backend at every deployment) and mounts the Hub's public key. This holds for the component the platform links to the mini-app, that is every project created in Studio. Do not put these two names in Studio yourself: a value you set by hand replaces the platform's, and the secret of the "Regenerate the secret" button of Studio is replaced by the platform's own at the next deployment. The API refuses to start on the development defaults.
 
+### Deployment modes
+The deployment mode is chosen in Studio, in the settings of the mini-app. It is never written in `miniapp.yaml`. A change takes effect at the next deployment.
+
+| Mode | What is published | For |
+| --- | --- | --- |
+| URL (default) | The files `up-sdk build` writes in `out` (`index.html` at the root, chunks and assets beside it), as one zip. The platform hosts them at `https://<slug>--app--<org>.<apps domain>/`, and the shell opens that address. | Every app, large ones included. Needs the network. |
+| GZ | `index.base64.gz` (gzip of the base64 of the single-file HTML). The shell downloads it and keeps it on the phone. | Small apps that must work offline. |
+
+The URL mode needs `@cloudparse/up-miniapps-sdk` 0.26.0 or newer: an older `up-sdk build` ignores the mode and writes a GZ bundle, and the job fails with a message saying so. An organisation that hosts no builds has the GZ mode only.
+
 ### What the frontend workflow does
 1. Checks the version and reads `miniapp.yaml` (nothing to do without a `miniapp` section).
-2. Builds `miniapp` with its `build` command.
-3. Checks `index.base64.gz` in `out` (written by `up-sdk build`: gzip of the base64 of the single-file HTML, the format of the shell and of the web launcher) and copies it as `miniapp-<version>.base64.gz`. The build must run `up-sdk build` (`npm run build` of a mini-app made with `@cloudparse/up-miniapps-sdk`); without that file the job fails with a message saying so.
-4. Publishes it with the version and an empty changelog.
+2. Reads the deployment mode from the platform (`GET .../deploy-mode`, with the job's session). A platform without that route is GZ. URL where the organisation hosts no builds fails here, before the build.
+3. Builds `miniapp` with its `build` command. The build gets `UP_DEPLOY_MODE=url` or `gz`, which `up-sdk build` reads.
+4. URL: zips every file of `out` as `miniapp-<version>.zip`, with `index.html` at the root. The zip is deterministic. `.DS_Store` and `Thumbs.db` are left out.
+   GZ: checks `index.base64.gz` in `out` (written by `up-sdk build`) and copies it as `miniapp-<version>.base64.gz`.
+   The build must run `up-sdk build` (`npm run build` of a mini-app made with `@cloudparse/up-miniapps-sdk`). Without its output the job fails with a message saying so.
+5. Publishes it with the version and an empty changelog: URL to `POST .../game-builds` (served at once), GZ to `POST .../artifacts`. When the mode changed in Studio during the run, the platform refuses the publish and the job says so: run the deployment again.
 
 ### What the plugin workflow does
 1. Checks the version and reads `miniapp.yaml` (nothing to do without a `plugin` section).
@@ -117,7 +130,7 @@ The `Dockerfile` of this template pins its base images by tag and digest, runs a
 
 The Up app downloads the new version on the phones that have the widgets. The upload refuses a bundle over 300 KB gzipped or 1 MB of HTML, and a manifest over 16 KB.
 
-The packing step refuses a symbolic link, a path that leaves the repository, an output folder that overlaps the sources, a hard link, an `index.base64.gz` that is over 18 MB, that is not one complete gzip stream, or whose content is not the base64 of UTF-8 HTML of at most 64 MB. The plugin module must be a `.js` or `.mjs` file of at most 5 MB (the limit of the organisation API).
+The packing step refuses a symbolic link, a path that leaves the repository, an output folder that overlaps the sources, a hard link, a URL-mode zip over 150 MB, an `index.base64.gz` that is over 18 MB, that is not one complete gzip stream, or whose content is not the base64 of UTF-8 HTML of at most 64 MB. The plugin module must be a `.js` or `.mjs` file of at most 5 MB (the limit of the organisation API).
 
 ## Security model
 
@@ -176,8 +189,8 @@ All are in `.gitea/scripts/`. The Python ones use the standard library only. Sec
 | `miniapp_config.py` | Reads and validates `miniapp.yaml`: `validate`, `plan --target backend\|frontend\|plugin\|widgets` (prints `run` or `skip <reason>`), `get <key>` |
 | `run-build.sh` | Runs the build command of a section with a scrubbed environment |
 | `build-image.sh` | Kaniko build and push (the script never deletes) |
-| `bundle.py` | Checks and copies the mini-app `index.base64.gz`, the plugin module, and the widget bundle with its manifest |
-| `up_api.py` | Token, publish a bundle, a plugin version or a widget version, deploy the component with a tag |
+| `bundle.py` | Zips the URL-mode build of the mini-app, checks and copies the GZ `index.base64.gz`, the plugin module, and the widget bundle with its manifest |
+| `up_api.py` | Token, read the deployment mode, publish a bundle, a URL-mode build, a plugin version or a widget version, deploy the component with a tag |
 | `ci_http.py` | https-only HTTP helper with no redirects |
 
 Run the tests from the repository root with `.gitea/scripts/check.sh`: Python tests, the Kaniko script test and `shellcheck`. The Python tests need PyYAML and jsonschema. The script installs them with `uv` when they are missing.

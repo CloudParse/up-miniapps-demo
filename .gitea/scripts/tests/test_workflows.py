@@ -10,6 +10,7 @@ import base64
 import gzip
 import tempfile
 import unittest
+import zipfile
 import unittest.mock
 from pathlib import Path
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mock_server import MockServer  # noqa: E402
 
 APP = "5b5101d1-0f4c-4b7e-9a35-2d6f1f0c7a11"
+GZ_BUILD = "\"mkdir -p dist && printf '<html>hello</html>' > dist/index.html && base64 < dist/index.html | gzip > dist/index.base64.gz\""
 CONFIG = f"""version: 2
 uuid: {APP}
 slug: atlas
@@ -30,7 +32,7 @@ api:
   port: 8000
 miniapp:
   dir: miniapp
-  build: "mkdir -p dist && printf '<html>hello</html>' > dist/index.html && base64 < dist/index.html | gzip > dist/index.base64.gz"
+  build: {GZ_BUILD}
   out: dist
 plugin:
   dir: plugin
@@ -71,6 +73,9 @@ class Run:
 
 
 class WorkflowTest(unittest.TestCase):
+    # the frontend workflow reads the deployment mode first (its own session), then publishes with a second one
+    MODE_CALLS = [("POST", "/ci/token"), ("GET", f"/admin/applications/{APP}/deploy-mode")]
+
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -128,11 +133,25 @@ class WorkflowTest(unittest.TestCase):
             }
         return Run(True, "", log)
 
-    def platform(self) -> MockServer:
+    def platform(self, mode_answer: tuple = (200, {"deployMode": "gz", "kind": "miniapp", "hostingAvailable": True})) -> MockServer:
+        """A platform that hands out sessions, answers the deployment mode with mode_answer and takes every publish."""
+
         def responder(method: str, path: str, headers: dict, body: bytes):
-            return (200, {"token": "jwt"}) if path.endswith("/ci/token") else (201, {})
+            if path.endswith("/ci/token"):
+                return 200, {"token": "jwt"}
+            if path.endswith("/deploy-mode"):
+                return mode_answer
+            return 201, {}
 
         return MockServer(responder)
+
+    def url_platform(self, hosting: bool = True) -> MockServer:
+        return self.platform((200, {"deployMode": "url", "kind": "miniapp", "hostingAvailable": hosting}))
+
+    def use_url_build(self) -> None:
+        """A miniapp build that writes plain files, and only when the workflow passed the URL mode (what `up-sdk build` 0.26.0 does)."""
+        build = "test $UP_DEPLOY_MODE = url && mkdir -p dist/assets && printf '<html>url</html>' > dist/index.html && printf 'x' > dist/assets/app.js"
+        (self.src / "miniapp.yaml").write_text(CONFIG.replace(GZ_BUILD, f'"{build}"'))
 
     def context(self, server: MockServer, version: str = "1.0.4") -> dict[str, str]:
         return {
@@ -168,10 +187,73 @@ class WorkflowTest(unittest.TestCase):
         with self.platform() as server:
             result = self.run_workflow("deploy-frontend.yml", self.context(server))
         self.assertTrue(result.ok, result.log)
-        self.assertEqual(self.calls(server), [("POST", "/ci/token"), ("POST", f"/admin/applications/{APP}/artifacts")])
+        self.assertEqual(self.calls(server), [*self.MODE_CALLS, ("POST", "/ci/token"), ("POST", f"/admin/applications/{APP}/artifacts")])
         published = (self.src / "dist-ci" / "miniapp-1.0.4.base64.gz").read_bytes()
         self.assertEqual(base64.b64decode(gzip.decompress(published)), b"<html>hello</html>", "what the shell and the web launcher decode")
         self.assertFalse(list((self.src / "dist-ci").glob("plugin-*")))
+
+    def test_frontend_in_url_mode_builds_plain_files_and_publishes_their_zip(self) -> None:
+        self.use_url_build()
+        with self.url_platform() as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertTrue(result.ok, result.log)
+        self.assertEqual(self.calls(server), [*self.MODE_CALLS, ("POST", "/ci/token"), ("POST", f"/admin/applications/{APP}/game-builds")])
+        publish = server.calls[-1]["body"]
+        self.assertIn(b'name="version"\r\n\r\n1.0.4', publish)
+        self.assertIn(b'filename="miniapp-1.0.4.zip"', publish)
+        self.assertNotIn(b'name="changelog"', publish)
+        with zipfile.ZipFile(self.src / "dist-ci" / "miniapp-1.0.4.zip") as archive:
+            self.assertEqual(archive.namelist(), ["assets/app.js", "index.html"])
+            self.assertEqual(archive.read("index.html"), b"<html>url</html>")
+
+    def test_frontend_in_gz_mode_gives_the_build_the_gz_mode(self) -> None:
+        build = "test $UP_DEPLOY_MODE = gz && mkdir -p dist && printf hi > dist/index.html && base64 < dist/index.html | gzip > dist/index.base64.gz"
+        (self.src / "miniapp.yaml").write_text(CONFIG.replace(GZ_BUILD, f'"{build}"'))
+        with self.platform() as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertTrue(result.ok, result.log)
+        self.assertEqual(server.calls[-1]["path"], f"/admin/applications/{APP}/artifacts")
+
+    def test_a_backend_without_the_mode_route_deploys_in_gz(self) -> None:
+        with self.platform((404, {"message": "Not Found"})) as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertTrue(result.ok, result.log)
+        self.assertEqual(server.calls[-1]["path"], f"/admin/applications/{APP}/artifacts")
+
+    def test_url_mode_without_hosting_fails_before_the_build(self) -> None:
+        self.use_url_build()
+        with self.url_platform(hosting=False) as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertFalse(result.ok)
+        self.assertEqual(result.failed_step, "Read the deployment mode")
+        self.assertIn("GZ mode in Studio", result.log)
+        self.assertEqual(self.calls(server), self.MODE_CALLS)
+        self.assertFalse((self.src / "miniapp" / "dist").exists())
+
+    def test_url_mode_with_an_old_sdk_fails_at_the_pack_step(self) -> None:
+        """An SDK before 0.26.0 ignores UP_DEPLOY_MODE and writes a GZ bundle: it is never published as a hosted build."""
+        with self.url_platform() as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertFalse(result.ok)
+        self.assertEqual(result.failed_step, "Pack the build")
+        self.assertIn("0.26.0", result.log)
+        self.assertEqual(self.calls(server), self.MODE_CALLS)
+
+    def test_a_mode_refusal_of_the_publish_is_readable(self) -> None:
+        self.use_url_build()
+
+        def responder(method: str, path: str, headers: dict, body: bytes):
+            if path.endswith("/ci/token"):
+                return 200, {"token": "jwt"}
+            if path.endswith("/deploy-mode"):
+                return 200, {"deployMode": "url", "kind": "miniapp", "hostingAvailable": True}
+            return 409, {"code": "deploy_mode_gz", "message": "this mini-app is deployed as a GZ bundle"}
+
+        with MockServer(responder) as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertFalse(result.ok)
+        self.assertEqual(result.failed_step, "Publish")
+        self.assertIn("set to the GZ mode in Studio", result.log)
 
     def test_plugin_calls_token_then_publish_and_nothing_else(self) -> None:
         with self.platform() as server:
@@ -301,7 +383,7 @@ class WorkflowTest(unittest.TestCase):
     def test_secrets_are_referenced_only_by_the_steps_that_need_them(self) -> None:
         allowed = {
             "deploy-backend.yml": {"build": {"Build and push the image": "REGISTRY_"}, "release": {"Deploy the component": "UP_"}},
-            "deploy-frontend.yml": {"deploy-frontend": {"Publish": "UP_"}},
+            "deploy-frontend.yml": {"deploy-frontend": {"Read the deployment mode": "UP_", "Publish": "UP_"}},
             "deploy-plugin.yml": {"deploy-plugin": {"Publish": "UP_"}},
             "deploy-widgets.yml": {"deploy-widgets": {"Publish": "UP_"}},
         }
@@ -327,7 +409,7 @@ class WorkflowTest(unittest.TestCase):
         """The job token is the only credential of the mini-app: no secret of the mini-app is in the repository any more."""
         allowed = {
             "deploy-backend.yml": {"Check out the repository", "Deploy the component"},
-            "deploy-frontend.yml": {"Check out the repository", "Publish"},
+            "deploy-frontend.yml": {"Check out the repository", "Read the deployment mode", "Publish"},
             "deploy-plugin.yml": {"Check out the repository", "Publish"},
             "deploy-widgets.yml": {"Check out the repository", "Publish"},
         }

@@ -1,12 +1,17 @@
 """Pack what the build produced into the file the platform stores.
 
 Usage: bundle.py miniapp --version 1.2.3 --out dist-ci     -> dist-ci/miniapp-1.2.3.base64.gz (the index.base64.gz of miniapp.out)
+       bundle.py miniapp-url --version 1.2.3 --out dist-ci -> dist-ci/miniapp-1.2.3.zip (every file of miniapp.out, index.html at the root)
        bundle.py plugin  --version 1.2.3 --out dist-ci     -> dist-ci/plugin-1.2.3.mjs (the one ES module the backoffice loads)
        bundle.py widgets --version 1.2.3 --out dist-ci     -> dist-ci/widgets-1.2.3.base64.gz and dist-ci/widgets-1.2.3.json
 Prints the path of the file written. Reads miniapp.yaml of the current directory (the repository root).
 The mini-app file is the one `up-sdk build` writes next to dist/index.html: gzip(base64(the single-file HTML)). The shell and the web
 launcher read exactly that format, and the platform stores the file as it is (its SHA-256 is the artifact checksum), so it is checked and
 copied, never rebuilt.
+The URL-mode zip (story 095) holds the files `up-sdk build --mode url` wrote in miniapp.out, with index.html at its root. It is
+deterministic: sorted names, a fixed date and fixed permissions, so the same build gives the same bytes. .DS_Store and Thumbs.db are left
+out. It refuses a folder that still holds index.base64.gz (an SDK older than 0.26.0 ignores the URL mode and builds a GZ bundle), a link
+or a special file in the folder, and a zip over MAX_URL_ZIP_BYTES (the limit of the organisation API).
 Refuses a symbolic link anywhere on the way, a path that leaves the repository, an output folder inside the sources, a hard link,
 a mini-app file that is not a complete gzip of base64 of UTF-8 text (or is over MAX_COMPRESSED_BYTES compressed, MAX_HTML_BYTES decoded),
 more than MAX_PLUGIN_BYTES for the plugin module, a widget bundle over MAX_WIDGET_COMPRESSED_BYTES compressed or
@@ -20,7 +25,9 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
+import zipfile
 import zlib
 from pathlib import Path
 from typing import Any
@@ -37,6 +44,10 @@ WIDGET_MANIFEST = "widgets.json"
 MAX_WIDGET_COMPRESSED_BYTES = 300 * 1024
 MAX_WIDGET_HTML_BYTES = 1024 * 1024
 MAX_WIDGET_MANIFEST_BYTES = 16 * 1024
+MAX_URL_ZIP_BYTES = 150 * 1024 * 1024  # the zip of a URL-mode build: the organisation API refuses more (story 052 game builds)
+URL_INDEX = "index.html"  # at the root of a URL-mode build: the address of the mini-app serves it
+URL_IGNORED = frozenset({".DS_Store", "Thumbs.db"})  # files a desktop adds that carry nothing
+_ZIP_DATE = (1980, 1, 1, 0, 0, 0)  # the earliest date a zip can hold: the same build gives the same bytes
 _WHITESPACE = re.compile(rb"\s+")
 
 
@@ -134,6 +145,60 @@ def pack_miniapp(config: dict[str, Any], version: str, out_dir: Path, root: Path
     return _write(target_dir / f"miniapp-{version}.base64.gz", data)
 
 
+def _url_build_files(folder: Path, relative: str) -> list[tuple[str, Path]]:
+    """The files of a URL-mode build, as (name in the zip, path), sorted by name. Refuses links, special files and hard links."""
+    files: list[tuple[str, Path]] = []
+    for current, dirs, names in os.walk(folder):
+        base = Path(current)
+        for name in sorted(dirs + names):
+            path = base / name
+            info = path.lstat()
+            if stat.S_ISLNK(info.st_mode):
+                raise miniapp_config.ConfigError(f"miniapp: {relative}/{path.relative_to(folder)} is a symbolic link")
+            if stat.S_ISDIR(info.st_mode):
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                raise miniapp_config.ConfigError(f"miniapp: {relative}/{path.relative_to(folder)} is not a regular file")
+            if name in URL_IGNORED:
+                continue
+            if info.st_nlink > 1:
+                raise miniapp_config.ConfigError(f"miniapp: {relative}/{path.relative_to(folder)} is a hard link")
+            files.append((path.relative_to(folder).as_posix(), path))
+    return sorted(files)
+
+
+def pack_miniapp_url(config: dict[str, Any], version: str, out_dir: Path, root: Path | None = None) -> Path:
+    """Zips the URL-mode build of miniapp.out into dist-ci/miniapp-<version>.zip, index.html at the root."""
+    miniapp_config.check_version(version)
+    root = (root or Path.cwd()).resolve()
+    section = config["miniapp"]
+    relative = f"{section['dir']}/{section['out']}"
+    folder = _inside_repository(relative, root, "miniapp.out")
+    target_dir = _output_folder(out_dir, root, [folder])
+    hint = "the miniapp build must run `up-sdk build` of @cloudparse/up-miniapps-sdk 0.26.0 or newer"
+    if not (folder / URL_INDEX).is_file():
+        raise miniapp_config.ConfigError(f"miniapp: the build did not write {URL_INDEX} in {relative}: {hint}")
+    if (folder / MINIAPP_FILE).exists():
+        raise miniapp_config.ConfigError(
+            f"miniapp: {relative} holds {MINIAPP_FILE}, a GZ bundle: the SDK ignored the URL mode. {hint}, "
+            "or choose the GZ mode in Studio"
+        )
+    files = _url_build_files(folder, relative)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / f"miniapp-{version}.zip"
+    with os.fdopen(_open_new(target), "wb") as raw, zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, path in files:
+            entry = zipfile.ZipInfo(name, date_time=_ZIP_DATE)
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = (stat.S_IFREG | 0o644) << 16
+            with open(path, "rb") as source, archive.open(entry, "w") as sink:
+                shutil.copyfileobj(source, sink)
+    if target.stat().st_size > MAX_URL_ZIP_BYTES:
+        target.unlink()
+        raise miniapp_config.ConfigError(f"miniapp: the zip of {relative} is more than {MAX_URL_ZIP_BYTES // (1024 * 1024)} MB")
+    return target
+
+
 def pack_widgets(config: dict[str, Any], version: str, out_dir: Path, root: Path | None = None) -> Path:
     """Writes the bundle and, beside it, the manifest the build published; returns the bundle."""
     miniapp_config.check_version(version)
@@ -177,7 +242,7 @@ def pack_plugin(config: dict[str, Any], version: str, out_dir: Path, root: Path 
     return target
 
 
-PACKERS = {"miniapp": pack_miniapp, "plugin": pack_plugin, "widgets": pack_widgets}
+PACKERS = {"miniapp": pack_miniapp, "miniapp-url": pack_miniapp_url, "plugin": pack_plugin, "widgets": pack_widgets}
 
 
 def main(argv: list[str]) -> int:

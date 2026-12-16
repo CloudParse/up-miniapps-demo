@@ -1,5 +1,9 @@
-# Deploys the mini-app bundle to production: builds <miniapp.dir>, takes the index.base64.gz that `up-sdk build` writes in <miniapp.out> and publishes it
-# with the new version and an empty changelog. The organisation API keeps the 5 newest versions itself.
+# Deploys the mini-app to production in the deployment mode chosen in Studio (story 095), which this workflow reads from the platform:
+# - url: `up-sdk build` (UP_DEPLOY_MODE=url) writes plain files in <miniapp.out>; their zip is published as a hosted build, served at the
+#   address of the mini-app. For every app, large ones included. Needs the network.
+# - gz: `up-sdk build` writes index.base64.gz in <miniapp.out>; it is published as the bundle the shell downloads and keeps offline.
+#   For small apps that must work offline. A platform without the mode (older backend) is gz.
+# Both publish the new version with an empty changelog. The organisation API keeps the newest versions itself.
 # Started by its button of the platform (workflow_dispatch), which picks the version.
 # Secret written by the platform: UP_API_URL. The mini-app has NO secret in this repository: the publish step gives the platform the token of
 # its own job (gitea.token), and the platform checks it with Gitea.
@@ -74,23 +78,48 @@ jobs:
             echo "skip=true" >>"$GITHUB_OUTPUT"
           fi
 
-      - name: Build the miniapp
+      # The mode is set in Studio only (never in miniapp.yaml). url where the organisation hosts no builds FAILS here, before the build.
+      - name: Read the deployment mode
+        id: mode
         if: steps.plan.outputs.skip != 'true'
         working-directory: src
+        env:
+          UP_API_URL: ${{ secrets.UP_API_URL }}
+          # the token of THIS job: Gitea made it, it dies with the job and opens this repository only
+          UP_JOB_TOKEN: ${{ gitea.token }}
+          UP_REPOSITORY: ${{ gitea.repository }}
         shell: bash
         run: |
           set -euo pipefail
+          mode="$(python3 .gitea/scripts/up_api.py deploy-mode)"
+          echo "deployment mode: $mode"
+          echo "mode=$mode" >>"$GITHUB_OUTPUT"
+
+      - name: Build the miniapp
+        if: steps.plan.outputs.skip != 'true'
+        working-directory: src
+        env:
+          UP_DEPLOY_MODE: ${{ steps.mode.outputs.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$UP_DEPLOY_MODE" in url | gz) ;; *) echo "no deployment mode was read" >&2; exit 1 ;; esac
           .gitea/scripts/run-build.sh miniapp
 
-      - name: Pack the bundle
+      - name: Pack the build
         if: steps.plan.outputs.skip != 'true'
         working-directory: src
         env:
           VERSION: ${{ inputs.version }}
+          MODE: ${{ steps.mode.outputs.mode }}
         shell: bash
         run: |
           set -euo pipefail
-          python3 .gitea/scripts/bundle.py miniapp --version "$VERSION" --out dist-ci
+          case "$MODE" in
+            url) python3 .gitea/scripts/bundle.py miniapp-url --version "$VERSION" --out dist-ci ;;
+            gz) python3 .gitea/scripts/bundle.py miniapp --version "$VERSION" --out dist-ci ;;
+            *) echo "no deployment mode was read" >&2; exit 1 ;;
+          esac
 
       - name: Publish
         if: steps.plan.outputs.skip != 'true'
@@ -101,7 +130,12 @@ jobs:
           UP_JOB_TOKEN: ${{ gitea.token }}
           UP_REPOSITORY: ${{ gitea.repository }}
           VERSION: ${{ inputs.version }}
+          MODE: ${{ steps.mode.outputs.mode }}
         shell: bash
         run: |
           set -euo pipefail
-          python3 .gitea/scripts/up_api.py publish miniapp --version "$VERSION" --file "dist-ci/miniapp-$VERSION.base64.gz"
+          case "$MODE" in
+            url) python3 .gitea/scripts/up_api.py publish miniapp-url --version "$VERSION" --file "dist-ci/miniapp-$VERSION.zip" ;;
+            gz) python3 .gitea/scripts/up_api.py publish miniapp --version "$VERSION" --file "dist-ci/miniapp-$VERSION.base64.gz" ;;
+            *) echo "no deployment mode was read" >&2; exit 1 ;;
+          esac

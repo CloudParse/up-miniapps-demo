@@ -1,9 +1,11 @@
 import base64
 import gzip
 import os
+import shutil
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -230,6 +232,93 @@ class BundleTest(unittest.TestCase):
         bundle.pack_miniapp(MINIAPP, "1.0.0", Path("dist-ci"))
         target = bundle.pack_miniapp(MINIAPP, "1.0.0", Path("dist-ci"))
         self.assertEqual(target.read_bytes(), packed)
+
+
+class UrlBuildTest(unittest.TestCase):
+    """The zip of a URL-mode build (story 095): what POST .../game-builds takes."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, self.cwd)
+        self.dist = self.root / "miniapp/dist"
+
+    def make_url_build(self) -> None:
+        """What `up-sdk build --mode url` writes: index.html at the root, the chunks and assets beside it."""
+        (self.dist / "assets").mkdir(parents=True)
+        (self.dist / "index.html").write_text('<script type="module" src="./assets/index-1.js"></script>')
+        (self.dist / "assets/index-1.js").write_text("console.log(1)")
+        (self.dist / "assets/index-1.css").write_text("body{}")
+
+    def test_the_zip_holds_every_file_with_index_at_the_root(self) -> None:
+        self.make_url_build()
+        target = bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
+        self.assertEqual(target, self.root / "dist-ci/miniapp-1.2.3.zip")
+        with zipfile.ZipFile(target) as archive:
+            self.assertEqual(archive.namelist(), ["assets/index-1.css", "assets/index-1.js", "index.html"])
+            self.assertEqual(archive.read("assets/index-1.js"), b"console.log(1)")
+            for entry in archive.infolist():
+                self.assertEqual(entry.date_time, (1980, 1, 1, 0, 0, 0))
+                self.assertEqual(entry.external_attr >> 16 & 0o777, 0o644)
+
+    def test_the_zip_is_the_same_bytes_for_the_same_build(self) -> None:
+        self.make_url_build()
+        first = bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci")).read_bytes()
+        os.utime(self.dist / "index.html", (1, 1))
+        second = bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci")).read_bytes()
+        self.assertEqual(first, second)
+
+    def test_desktop_files_are_left_out(self) -> None:
+        self.make_url_build()
+        (self.dist / ".DS_Store").write_bytes(b"x")
+        (self.dist / "assets/Thumbs.db").write_bytes(b"x")
+        with zipfile.ZipFile(bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))) as archive:
+            self.assertNotIn(".DS_Store", archive.namelist())
+            self.assertNotIn("assets/Thumbs.db", archive.namelist())
+
+    def test_a_build_without_index_is_refused(self) -> None:
+        self.make_url_build()
+        (self.dist / "index.html").unlink()
+        with self.assertRaisesRegex(mc.ConfigError, "index.html"):
+            bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
+
+    def test_a_gz_bundle_in_the_folder_means_an_old_sdk(self) -> None:
+        self.make_url_build()
+        (self.dist / "index.base64.gz").write_bytes(b"x")
+        with self.assertRaisesRegex(mc.ConfigError, "0.26.0"):
+            bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
+
+    def test_links_are_refused(self) -> None:
+        outside = self.root / "secret.txt"
+        outside.write_text("secret")
+        for make in (
+            lambda: (self.dist / "assets/leak.txt").symlink_to(outside),
+            lambda: (self.dist / "linked").symlink_to(self.root, target_is_directory=True),
+            lambda: os.link(outside, self.dist / "assets/hard.txt"),
+        ):
+            with self.subTest(make=make):
+                shutil.rmtree(self.dist, ignore_errors=True)
+                self.make_url_build()
+                make()
+                with self.assertRaisesRegex(mc.ConfigError, "link"):
+                    bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
+
+    def test_a_zip_over_the_limit_is_refused_and_removed(self) -> None:
+        self.make_url_build()
+        with mock.patch.object(bundle, "MAX_URL_ZIP_BYTES", 10):
+            with self.assertRaisesRegex(mc.ConfigError, "more than"):
+                bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("dist-ci"))
+        self.assertFalse((self.root / "dist-ci/miniapp-1.2.3.zip").exists())
+
+    def test_version_and_output_folder_are_checked(self) -> None:
+        self.make_url_build()
+        with self.assertRaises(mc.ConfigError):
+            bundle.pack_miniapp_url(MINIAPP, "../1.2.3", Path("dist-ci"))
+        with self.assertRaises(mc.ConfigError):
+            bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("miniapp/dist/out"))
 
 
 if __name__ == "__main__":

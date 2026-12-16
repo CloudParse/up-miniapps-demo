@@ -54,7 +54,7 @@ With an `api/`: `GET /api/v1/resources` (signed in) tells whether the database, 
 - An admin of the organisation presses the Studio buttons "Déployer le backend", "Déployer le frontend", "Déployer le plugin" and "Déployer les widgets".
 - Each button starts one workflow of `.gitea/workflows/`: `deploy-backend.yml`, `deploy-frontend.yml`, `deploy-plugin.yml`, `deploy-widgets.yml`. They run on the organisation's runner.
 - The backend workflow builds `api/Dockerfile` with the port `api.port`.
-- The frontend workflow publishes the `index.base64.gz` of `up-sdk build` as `miniapp-<version>.base64.gz`.
+- The frontend workflow reads the deployment mode chosen in Studio. URL: it publishes the files of `up-sdk build` as one zip, hosted at the mini-app's address. GZ: it publishes the `index.base64.gz` of `up-sdk build` as `miniapp-<version>.base64.gz`.
 - The plugin workflow publishes the plugin module.
 - The widgets workflow publishes the widget bundle and its manifest (`docs/widgets.md`).
 - A workflow whose section is missing from `miniapp.yaml` does nothing and ends green. Never change or delete a workflow (`AGENTS.md` section 5.1).

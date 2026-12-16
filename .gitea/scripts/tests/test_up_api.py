@@ -175,7 +175,103 @@ class UpApiTest(LocalHttp):
 
     def test_the_client_only_offers_publish_and_deploy(self) -> None:
         names = {name for name in dir(up_api.Client) if not name.startswith("_")}
-        self.assertEqual(names, {"from_env", "token", "publish", "deploy_component"})
+        self.assertEqual(names, {"from_env", "token", "deploy_mode", "publish", "deploy_component"})
+
+
+class DeployModeTest(LocalHttp):
+    """The deployment mode set in Studio (story 095), read by the frontend workflow before its build."""
+
+    def mode(self, answer: tuple) -> tuple[str, MockServer]:
+        with MockServer(token_or(answer)) as server:
+            return up_api.Client(server.url, APP, REPO, JOB).deploy_mode(), server
+
+    def test_url_and_gz_are_read_with_the_session(self) -> None:
+        for mode in ("url", "gz"):
+            with self.subTest(mode):
+                got, server = self.mode((200, {"deployMode": mode, "kind": "miniapp", "hostingAvailable": True}))
+                self.assertEqual(got, mode)
+                call = server.calls[-1]
+                self.assertEqual((call["method"], call["path"]), ("GET", f"/admin/applications/{APP}/deploy-mode"))
+                self.assertEqual(call["headers"]["authorization"], "Bearer jwt-1")
+
+    def test_a_backend_without_the_route_is_gz(self) -> None:
+        self.assertEqual(self.mode((404, {"message": "Not Found"}))[0], "gz")
+
+    def test_a_404_of_the_token_route_is_an_error_not_gz(self) -> None:
+        with MockServer(lambda *a: (404, {"message": "Not Found"})) as server:
+            with self.assertRaises(ci_http.ApiError) as raised:
+                up_api.Client(server.url, APP, REPO, JOB).deploy_mode()
+            self.assertEqual(raised.exception.status, 404)
+
+    def test_url_without_hosting_fails_with_a_readable_message(self) -> None:
+        with self.assertRaisesRegex(ci_http.ApiError, "choose the GZ mode in Studio"):
+            self.mode((200, {"deployMode": "url", "kind": "miniapp", "hostingAvailable": False}))
+
+    def test_gz_without_hosting_is_gz(self) -> None:
+        self.assertEqual(self.mode((200, {"deployMode": "gz", "kind": "miniapp", "hostingAvailable": False}))[0], "gz")
+
+    def test_an_unknown_answer_is_an_error(self) -> None:
+        for answer in ({"deployMode": "zip"}, {}, ["url"], {"deployMode": None}):
+            with self.subTest(answer), self.assertRaises(ci_http.ApiError):
+                self.mode((200, answer))
+        with self.assertRaises(ci_http.ApiError):
+            self.mode((500, {"message": "boom"}))
+
+    def test_the_command_needs_a_miniapp_section_and_calls_nothing_without_it(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "miniapp.yaml"
+            config.write_text(f"version: 2\nuuid: {APP}\nslug: atlas\nname: Atlas\n")
+            with unittest.mock.patch.dict(os.environ, {"UP_API_URL": "http://127.0.0.1:9", "UP_REPOSITORY": REPO, "UP_JOB_TOKEN": JOB}):
+                self.assertEqual(up_api.main(["--config", str(config), "deploy-mode"]), 1)
+
+
+class HostedBuildPublishTest(LocalHttp):
+    def test_url_build_goes_to_the_hosted_build_route(self) -> None:
+        with MockServer(token_or((201, {"uuid": "x"}))) as server, tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "miniapp-1.0.1.zip"
+            build.write_bytes(b"PK\x05\x06" + b"\0" * 18)
+            up_api.Client(server.url + "/api/v1", APP, REPO, JOB).publish("miniapp-url", "1.0.1", build)
+            publish = server.calls[-1]
+            self.assertEqual(publish["path"], f"/api/v1/admin/applications/{APP}/game-builds")
+            self.assertIn(b'name="version"\r\n\r\n1.0.1', publish["body"])
+            self.assertIn(b'filename="miniapp-1.0.1.zip"', publish["body"])
+            self.assertNotIn(b'name="changelog"', publish["body"])
+            self.assertNotIn(b'name="activate"', publish["body"])
+
+    def test_mode_refusals_are_readable(self) -> None:
+        cases = {
+            ("miniapp-url", "deploy_mode_gz"): "set to the GZ mode in Studio",
+            ("miniapp-url", "game_build_unavailable"): "does not host URL mini-apps",
+            ("miniapp", "deploy_mode_url"): "set to the URL mode in Studio",
+        }
+        for (kind, code), text in cases.items():
+            with self.subTest(code), tempfile.TemporaryDirectory() as tmp:
+                build = Path(tmp) / "b.zip"
+                build.write_bytes(b"x")
+                with MockServer(token_or((409, {"code": code, "message": "raw"}))) as server:
+                    with self.assertRaisesRegex(ci_http.ApiError, text) as raised:
+                        up_api.Client(server.url, APP, REPO, JOB).publish(kind, "1.0.1", build)
+                self.assertEqual(raised.exception.status, 409)
+                self.assertEqual(raised.exception.code, code)
+
+    def test_other_refusals_keep_the_server_message_and_code(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "b.zip"
+            build.write_bytes(b"x")
+            answer = (400, {"code": "game_build_missing_index", "message": "index.html is missing at the root of the zip"})
+            with MockServer(token_or(answer)) as server:
+                with self.assertRaisesRegex(ci_http.ApiError, "index.html is missing") as raised:
+                    up_api.Client(server.url, APP, REPO, JOB).publish("miniapp-url", "1.0.1", build)
+            self.assertEqual(raised.exception.code, "game_build_missing_index")
+
+    def test_a_code_that_is_not_a_plain_word_is_dropped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "b.zip"
+            build.write_bytes(b"x")
+            with MockServer(token_or((409, {"code": "x\x1b[31m", "message": "m"}))) as server:
+                with self.assertRaises(ci_http.ApiError) as raised:
+                    up_api.Client(server.url, APP, REPO, JOB).publish("miniapp-url", "1.0.1", build)
+            self.assertEqual(raised.exception.code, "")
 
 
 class HttpsOnlyTest(unittest.TestCase):

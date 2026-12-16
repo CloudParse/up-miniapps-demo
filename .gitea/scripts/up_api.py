@@ -8,11 +8,16 @@ Environment (never arguments):
 The mini-app uuid comes from miniapp.yaml. The mini-app has no secret here: the platform checks, with Gitea, that the job token
 belongs to a running job of the project repository of that mini-app, and answers with a short session.
 
-Usage: up_api.py publish miniapp|plugin --version 1.2.3 --file <path>
+Usage: up_api.py deploy-mode                      prints url or gz: the deployment mode chosen in Studio (story 095)
+       up_api.py publish miniapp|plugin --version 1.2.3 --file <path>
+       up_api.py publish miniapp-url --version 1.2.3 --file <zip of the built files>
        up_api.py publish widgets --version 1.2.3 --file <widget bundle> --manifest <widgets.json>
        up_api.py deploy-component --version 1.2.3   (the image <registry>/<owner>/<repo>:1.2.3 is already pushed)
-The CI token may only publish bundles, plugin and widget versions and roll out the component: nothing here deletes. Retention is the
-server's (the organisation API keeps the newest 5 versions after each publish).
+The deployment mode is set in Studio only, never in miniapp.yaml. `url`: the built files are hosted and the shell opens their address
+(`miniapp-url`, POST .../game-builds). `gz`: one bundle the shell downloads and keeps for offline use (`miniapp`, POST .../artifacts). A
+backend without the route (404) has no URL mode: gz.
+The CI token may only read the mode, publish bundles, hosted builds, plugin and widget versions and roll out the component: nothing here
+deletes. Retention is the server's (the organisation API keeps the newest 5 versions after each publish).
 """
 
 import argparse
@@ -25,7 +30,14 @@ from typing import Any
 import ci_http
 import miniapp_config
 
-KINDS = ("miniapp", "plugin", "widgets")
+KINDS = ("miniapp", "miniapp-url", "plugin", "widgets")
+DEPLOY_MODES = ("url", "gz")
+# Readable failures for the refusals of the deployment mode (stable codes of the organisation API).
+MODE_REFUSALS = {
+    "deploy_mode_gz": "the mini-app is set to the GZ mode in Studio: the build was made for the URL mode. Run the deployment again",
+    "deploy_mode_url": "the mini-app is set to the URL mode in Studio: the build was made for the GZ mode. Run the deployment again",
+    "game_build_unavailable": "this organisation does not host URL mini-apps: choose the GZ mode in Studio, then deploy again",
+}
 REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
 
@@ -62,14 +74,35 @@ class Client:
             self._token = str(token)
         return self._token
 
+    def deploy_mode(self) -> str:
+        """The deployment mode chosen in Studio: url or gz. A backend without the route (404) predates the URL mode: gz.
+        url where the organisation hosts no builds is an error: the publish would be refused."""
+        url = f"{self.api}/admin/applications/{self.app_uuid}/deploy-mode"
+        token = self.token()  # outside the try: a 404 of the token route is an error, never "gz"
+        try:
+            answer = ci_http.request_json("GET", url, token=token)
+        except ci_http.ApiError as error:
+            if error.status == 404:
+                return "gz"
+            raise
+        mode = answer.get("deployMode") if isinstance(answer, dict) else None
+        if mode not in DEPLOY_MODES:
+            raise ci_http.ApiError(0, "the deployment mode answer is not url or gz")
+        if mode == "url" and answer.get("hostingAvailable") is False:
+            raise ci_http.ApiError(0, MODE_REFUSALS["game_build_unavailable"])
+        return str(mode)
+
     def _publish_url(self, kind: str) -> str:
         if kind == "miniapp":
             return f"{self.api}/admin/applications/{self.app_uuid}/artifacts"
+        if kind == "miniapp-url":
+            return f"{self.api}/admin/applications/{self.app_uuid}/game-builds"
         section = {"plugin": "backoffice-plugin", "widgets": "widgets"}[kind]
         return f"{self.api}/admin/applications/{self.app_uuid}/{section}/artifacts"
 
     def publish(self, kind: str, version: str, file_path: Path, manifest_path: Path | None = None) -> Any:
-        """Upload one bundle with an empty changelog; a plugin or widget version becomes the active one."""
+        """Upload one bundle or hosted build with an empty changelog; a plugin or widget version becomes the active one, a hosted build
+        is served at once. A refusal of the deployment mode becomes a readable error."""
         miniapp_config.check_version(version)
         fields = {"version": version}
         if kind in ("plugin", "widgets"):
@@ -80,7 +113,12 @@ class Client:
             fields["manifest"] = manifest_path.read_text(encoding="utf-8")
         body, content_type = ci_http.multipart(fields, "file", file_path.name, file_path.read_bytes())
         headers = {"Authorization": f"Bearer {self.token()}", "Content-Type": content_type, "Accept": "application/json"}
-        return ci_http.request("POST", self._publish_url(kind), headers=headers, body=body)
+        try:
+            return ci_http.request("POST", self._publish_url(kind), headers=headers, body=body)
+        except ci_http.ApiError as error:
+            if error.code in MODE_REFUSALS:
+                raise ci_http.ApiError(error.status, MODE_REFUSALS[error.code], error.code) from error
+            raise
 
     def deploy_component(self, version: str) -> Any:
         """Ask the platform to deploy the pushed image: it sets the tag to `version` only when the registry holds it."""
@@ -100,12 +138,18 @@ def main(argv: list[str]) -> int:
     publish.add_argument("--manifest", type=Path)
     deploy = sub.add_parser("deploy-component")
     deploy.add_argument("--version", required=True)
+    sub.add_parser("deploy-mode")
     args = parser.parse_args(argv)
     try:
         config = miniapp_config.load(Path(args.config))
         miniapp_config.validate(config)
+        if args.command == "deploy-mode" and "miniapp" not in config:
+            # fail closed before any call: the frontend workflow reads the mode only to build the miniapp section
+            raise miniapp_config.ConfigError("miniapp.yaml has no `miniapp` section: there is no deployment mode to read")
         client = Client.from_env(str(config["uuid"]))
-        if args.command == "publish":
+        if args.command == "deploy-mode":
+            print(client.deploy_mode())
+        elif args.command == "publish":
             client.publish(args.kind, args.version, args.file, args.manifest)
             print(f"published {args.kind} {args.version}")
         else:
