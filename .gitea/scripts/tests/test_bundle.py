@@ -365,7 +365,6 @@ class UrlBuildTest(unittest.TestCase):
             bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("miniapp/dist/out"))
 
 
-
 class SdkVersionTest(unittest.TestCase):
     """The SDK version the miniapp was built with (story up/100)."""
 

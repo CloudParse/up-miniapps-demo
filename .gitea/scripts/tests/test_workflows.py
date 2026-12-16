@@ -63,9 +63,32 @@ def steps_of(name: str, job: str | None = None) -> list[dict]:
     return jobs[job]["steps"] if job else next(iter(jobs.values()))["steps"]
 
 
+def _step_ids() -> set[str]:
+    """The ids of every step of every workflow: only these may be read without an output."""
+    return {
+        step["id"]
+        for path in (ROOT / ".gitea" / "workflows").glob("*.yml")
+        for job in yaml.safe_load(path.read_text())["jobs"].values()
+        for step in job["steps"]
+        if "id" in step
+    }
+
+
+STEP_IDS = _step_ids()
+
+
+def _lookup(name: str, context: dict[str, str]) -> str:
+    if name in context:
+        return context[name]
+    parts = name.split(".")
+    # an output a step did not write is empty, as on the runner; a step id that does not exist is a typo and fails
+    if len(parts) == 4 and parts[0] == "steps" and parts[2] == "outputs" and parts[1] in STEP_IDS:
+        return ""
+    raise KeyError(name)
+
+
 def expand(value: str, context: dict[str, str]) -> str:
-    # an output a step did not write is empty, as on the runner
-    return re.sub(r"\$\{\{\s*([\w.]+)\s*\}\}", lambda m: context.get(m.group(1), "") if m.group(1).startswith("steps.") else context[m.group(1)], str(value))
+    return re.sub(r"\$\{\{\s*([\w.]+)\s*\}\}", lambda m: _lookup(m.group(1), context), str(value))
 
 
 class Run:

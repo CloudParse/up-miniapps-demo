@@ -303,13 +303,16 @@ def pack_plugin(config: dict[str, Any], version: str, out_dir: Path, root: Path 
 
 def sdk_version(config: dict[str, Any], root: Path | None = None) -> str:
     """The version in <miniapp.dir>/node_modules/@cloudparse/up-miniapps-sdk/package.json, checked against miniapp_config.SDK_VERSION.
-    Refuses a symbolic link on the way, a path that leaves the repository, a file over MAX_SDK_PACKAGE_BYTES and a file that is not JSON."""
+    Refuses a symbolic link on the way, a hard link, a path that leaves the repository, a file over MAX_SDK_PACKAGE_BYTES and a file that is not JSON."""
     root = (root or Path.cwd()).resolve()
     relative = f"{config['miniapp']['dir']}/{SDK_PACKAGE}"
     source = _inside_repository(relative, root, "miniapp.dir")
     if not source.is_file():
         raise miniapp_config.ConfigError(f"sdk-version: {relative} was not found")
-    if source.stat().st_size > MAX_SDK_PACKAGE_BYTES:
+    info = source.lstat()
+    if info.st_nlink > 1:
+        raise miniapp_config.ConfigError(f"sdk-version: {relative} is a hard link")
+    if info.st_size > MAX_SDK_PACKAGE_BYTES:
         raise miniapp_config.ConfigError(f"sdk-version: {relative} is more than {MAX_SDK_PACKAGE_BYTES // (1024 * 1024)} MB")
     try:
         package = json.loads(source.read_bytes().decode("utf-8"))
