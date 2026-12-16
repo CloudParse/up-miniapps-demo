@@ -365,5 +365,78 @@ class UrlBuildTest(unittest.TestCase):
             bundle.pack_miniapp_url(MINIAPP, "1.2.3", Path("miniapp/dist/out"))
 
 
+
+class SdkVersionTest(unittest.TestCase):
+    """The SDK version the miniapp was built with (story up/100)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.package = self.root / "miniapp" / bundle.SDK_PACKAGE
+
+    def write_package(self, text: str) -> None:
+        self.package.parent.mkdir(parents=True, exist_ok=True)
+        self.package.write_text(text)
+
+    def test_the_version_of_the_installed_sdk_is_read(self) -> None:
+        for version in ("0.27.0", "1.2.3-beta.1", "10.0.0-rc-2"):
+            with self.subTest(version):
+                self.write_package(f'{{"name": "@cloudparse/up-miniapps-sdk", "version": "{version}"}}')
+                self.assertEqual(bundle.sdk_version(MINIAPP, self.root), version)
+
+    def test_a_missing_invalid_or_foreign_file_is_refused(self) -> None:
+        with self.assertRaisesRegex(mc.ConfigError, "was not found"):
+            bundle.sdk_version(MINIAPP, self.root)
+        cases = {
+            "not JSON": "{",
+            "not an object": "[]",
+            "no version": "{}",
+            "not a string": '{"version": 1}',
+            "two parts": '{"version": "1.2"}',
+            "leading zero": '{"version": "01.2.3"}',
+            "new line": '{"version": "1.2.3\\n"}',
+            "build metadata": '{"version": "1.2.3+abc"}',
+            "long pre-release": '{"version": "1.2.3-' + "a" * 41 + '"}',
+        }
+        for name, text in cases.items():
+            with self.subTest(name):
+                self.write_package(text)
+                with self.assertRaises(mc.ConfigError):
+                    bundle.sdk_version(MINIAPP, self.root)
+
+    def test_a_symbolic_link_or_a_path_outside_the_repository_is_refused(self) -> None:
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        real = Path(outside.name) / "sdk"
+        real.mkdir()
+        (real / "package.json").write_text('{"version": "0.27.0"}')
+        self.package.parent.parent.mkdir(parents=True)
+        self.package.parent.symlink_to(real)
+        with self.assertRaisesRegex(mc.ConfigError, "symbolic link"):
+            bundle.sdk_version(MINIAPP, self.root)
+
+    def test_a_file_over_the_limit_is_refused(self) -> None:
+        self.write_package('{"version": "0.27.0"}')
+        with mock.patch.object(bundle, "MAX_SDK_PACKAGE_BYTES", 4), self.assertRaisesRegex(mc.ConfigError, "more than"):
+            bundle.sdk_version(MINIAPP, self.root)
+
+    def test_the_command_prints_the_version_or_fails_with_a_reason(self) -> None:
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        Path("miniapp.yaml").write_text(
+            "version: 2\nuuid: 5b5101d1-0f4c-4b7e-9a35-2d6f1f0c7a11\nslug: atlas\nname: Atlas\n"
+            "miniapp:\n  dir: miniapp\n  build: npm run build\n  out: dist\n"
+        )
+        with mock.patch("sys.stdout") as out, mock.patch("sys.stderr") as err:
+            self.assertEqual(bundle.main(["sdk-version"]), 1)
+        self.assertIn("was not found", "".join(c.args[0] for c in err.write.call_args_list))
+        self.write_package('{"version": "0.27.0"}')
+        with mock.patch("sys.stdout") as out:
+            self.assertEqual(bundle.main(["sdk-version"]), 0)
+        self.assertEqual("".join(c.args[0] for c in out.write.call_args_list), "0.27.0\n")
+
+
 if __name__ == "__main__":
     unittest.main()

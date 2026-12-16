@@ -114,7 +114,8 @@ The default is URL for a new mini-app. A mini-app created before the URL mode st
 4. URL: zips every file of `out` as `miniapp-<version>.zip`, with `index.html` at the root. The zip is deterministic. `.DS_Store` and `Thumbs.db` are left out.
    GZ: checks `index.base64.gz` in `out` (written by `up-sdk build`) and copies it as `miniapp-<version>.base64.gz`.
    The build must run `up-sdk build` (`npm run build` of a mini-app made with `@cloudparse/up-miniapps-sdk`). Without its output the job fails with a message saying so.
-5. Publishes it with the version and an empty changelog: URL to `POST .../game-builds` (served at once), GZ to `POST .../artifacts`. When the mode changed in Studio during the run, the platform refuses the publish and the job says so: run the deployment again.
+5. Reads the SDK version from `<miniapp.dir>/node_modules/@cloudparse/up-miniapps-sdk/package.json`. Studio shows it in the list of mini-apps. A missing or invalid version gives a warning, never a failed run: the version is published without it.
+6. Publishes it with the version, the SDK version (form field `sdkVersion`) and an empty changelog: URL to `POST .../game-builds` (served at once), GZ to `POST .../artifacts`. An older platform ignores `sdkVersion`. When the mode changed in Studio during the run, the platform refuses the publish and the job says so: run the deployment again.
 
 ### What the plugin workflow does
 1. Checks the version and reads `miniapp.yaml` (nothing to do without a `plugin` section).

@@ -4,6 +4,7 @@ Usage: bundle.py miniapp --version 1.2.3 --out dist-ci     -> dist-ci/miniapp-1.
        bundle.py miniapp-url --version 1.2.3 --out dist-ci -> dist-ci/miniapp-1.2.3.zip (every file of miniapp.out, index.html at the root)
        bundle.py plugin  --version 1.2.3 --out dist-ci     -> dist-ci/plugin-1.2.3.mjs (the one ES module the backoffice loads)
        bundle.py widgets --version 1.2.3 --out dist-ci     -> dist-ci/widgets-1.2.3.base64.gz and dist-ci/widgets-1.2.3.json
+       bundle.py sdk-version                               -> prints the version of @cloudparse/up-miniapps-sdk the miniapp was built with
 Prints the path of the file written. Reads miniapp.yaml of the current directory (the repository root).
 The mini-app file is the one `up-sdk build` writes next to dist/index.html: gzip(base64(the single-file HTML)). The shell and the web
 launcher read exactly that format, and the platform stores the file as it is (its SHA-256 is the artifact checksum), so it is checked and
@@ -63,6 +64,10 @@ URL_EXTENSIONS = frozenset(
     }
 )
 _NAME_PUNCTUATION = frozenset("._-+@()/ ")
+# The SDK the miniapp was built with (story up/100): its package.json under <miniapp.dir>. The organisation API stores the version with
+# the published version, so Studio can show it. miniapp_config.SDK_VERSION is the pattern the API accepts.
+SDK_PACKAGE = "node_modules/@cloudparse/up-miniapps-sdk/package.json"
+MAX_SDK_PACKAGE_BYTES = 1024 * 1024
 _ZIP_DATE = (1980, 1, 1, 0, 0, 0)  # the earliest date a zip can hold: the same build gives the same bytes
 _WHITESPACE = re.compile(rb"\s+")
 
@@ -296,19 +301,46 @@ def pack_plugin(config: dict[str, Any], version: str, out_dir: Path, root: Path 
     return target
 
 
+def sdk_version(config: dict[str, Any], root: Path | None = None) -> str:
+    """The version in <miniapp.dir>/node_modules/@cloudparse/up-miniapps-sdk/package.json, checked against miniapp_config.SDK_VERSION.
+    Refuses a symbolic link on the way, a path that leaves the repository, a file over MAX_SDK_PACKAGE_BYTES and a file that is not JSON."""
+    root = (root or Path.cwd()).resolve()
+    relative = f"{config['miniapp']['dir']}/{SDK_PACKAGE}"
+    source = _inside_repository(relative, root, "miniapp.dir")
+    if not source.is_file():
+        raise miniapp_config.ConfigError(f"sdk-version: {relative} was not found")
+    if source.stat().st_size > MAX_SDK_PACKAGE_BYTES:
+        raise miniapp_config.ConfigError(f"sdk-version: {relative} is more than {MAX_SDK_PACKAGE_BYTES // (1024 * 1024)} MB")
+    try:
+        package = json.loads(source.read_bytes().decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise miniapp_config.ConfigError(f"sdk-version: {relative} is not JSON") from None
+    version = package.get("version") if isinstance(package, dict) else None
+    if not isinstance(version, str) or not miniapp_config.SDK_VERSION.fullmatch(version):
+        raise miniapp_config.ConfigError(f"sdk-version: {relative} has no valid version")
+    return version
+
+
 PACKERS = {"miniapp": pack_miniapp, "miniapp-url": pack_miniapp_url, "plugin": pack_plugin, "widgets": pack_widgets}
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("kind", choices=tuple(PACKERS))
-    parser.add_argument("--version", required=True)
+    parser.add_argument("kind", choices=(*PACKERS, "sdk-version"))
+    parser.add_argument("--version")
     parser.add_argument("--out", type=Path, default=Path("dist-ci"))
     parser.add_argument("--config", default="miniapp.yaml")
     args = parser.parse_args(argv)
     try:
         config = miniapp_config.load(Path(args.config))
         miniapp_config.validate(config)
+        if args.kind == "sdk-version":
+            if "miniapp" not in config:
+                raise miniapp_config.ConfigError("sdk-version: miniapp.yaml has no `miniapp` section")
+            print(sdk_version(config))
+            return 0
+        if args.version is None:
+            parser.error(f"{args.kind} needs --version")
         print(PACKERS[args.kind](config, args.version, args.out))
     except miniapp_config.ConfigError as error:
         print(f"bundle: {error}", file=sys.stderr)

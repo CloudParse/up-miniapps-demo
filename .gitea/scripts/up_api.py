@@ -11,6 +11,9 @@ belongs to a running job of the project repository of that mini-app, and answers
 Usage: up_api.py deploy-mode                      prints url or gz: the deployment mode chosen in Studio (story 095)
        up_api.py publish miniapp|plugin --version 1.2.3 --file <path>
        up_api.py publish miniapp-url --version 1.2.3 --file <zip of the built files>
+       --sdk-version 0.27.0 (miniapp and miniapp-url only, optional): the SDK the build used, sent as the form field sdkVersion
+       (story up/100). Empty sends nothing. An invalid value is left out with a warning: it never fails the publish. A backend
+       without the field ignores it.
        up_api.py publish widgets --version 1.2.3 --file <widget bundle> --manifest <widgets.json>
        up_api.py deploy-component --version 1.2.3   (the image <registry>/<owner>/<repo>:1.2.3 is already pushed)
 The deployment mode is set in Studio only, never in miniapp.yaml. `url`: the built files are hosted and the shell opens their address
@@ -100,11 +103,17 @@ class Client:
         section = {"plugin": "backoffice-plugin", "widgets": "widgets"}[kind]
         return f"{self.api}/admin/applications/{self.app_uuid}/{section}/artifacts"
 
-    def publish(self, kind: str, version: str, file_path: Path, manifest_path: Path | None = None) -> Any:
+    def publish(self, kind: str, version: str, file_path: Path, manifest_path: Path | None = None, sdk_version: str = "") -> Any:
         """Upload one bundle or hosted build with an empty changelog; a plugin or widget version becomes the active one, a hosted build
-        is served at once. A refusal of the deployment mode becomes a readable error."""
+        is served at once. A refusal of the deployment mode becomes a readable error. A mini-app version carries the SDK version when
+        it is given and valid."""
         miniapp_config.check_version(version)
         fields = {"version": version}
+        if sdk_version and kind in ("miniapp", "miniapp-url"):
+            if miniapp_config.SDK_VERSION.fullmatch(sdk_version):
+                fields["sdkVersion"] = sdk_version
+            else:
+                print("::warning::the SDK version is not valid: this version is published without it")
         if kind in ("plugin", "widgets"):
             fields["activate"] = "true"
         if kind == "widgets":
@@ -138,6 +147,7 @@ def main(argv: list[str]) -> int:
     publish.add_argument("--version", required=True)
     publish.add_argument("--file", required=True, type=Path)
     publish.add_argument("--manifest", type=Path)
+    publish.add_argument("--sdk-version", default="")
     deploy = sub.add_parser("deploy-component")
     deploy.add_argument("--version", required=True)
     sub.add_parser("deploy-mode")
@@ -152,7 +162,7 @@ def main(argv: list[str]) -> int:
         if args.command == "deploy-mode":
             print(client.deploy_mode())
         elif args.command == "publish":
-            client.publish(args.kind, args.version, args.file, args.manifest)
+            client.publish(args.kind, args.version, args.file, args.manifest, args.sdk_version)
             print(f"published {args.kind} {args.version}")
         else:
             client.deploy_component(args.version)

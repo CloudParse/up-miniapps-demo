@@ -4,6 +4,8 @@
 # - gz: `up-sdk build` writes index.base64.gz in <miniapp.out>; it is published as the bundle the shell downloads and keeps offline.
 #   For small apps that must work offline. A platform without the mode (older backend) is gz.
 # Both publish the new version with an empty changelog. The organisation API keeps the newest versions itself.
+# Both send the version of @cloudparse/up-miniapps-sdk the build used (story up/100), so Studio shows it. An unreadable version is left
+# out with a warning and never fails the run.
 # Started by its button of the platform (workflow_dispatch), which picks the version.
 # Secret written by the platform: UP_API_URL. The mini-app has NO secret in this repository: the publish step gives the platform the token of
 # its own job (gitea.token), and the platform checks it with Gitea.
@@ -121,6 +123,21 @@ jobs:
             *) echo "no deployment mode was read" >&2; exit 1 ;;
           esac
 
+      # Never fails: without a readable version the publish goes on without it (Studio then shows no SDK version).
+      - name: Read the SDK version
+        id: sdk
+        if: steps.plan.outputs.skip != 'true'
+        working-directory: src
+        shell: bash
+        run: |
+          set -euo pipefail
+          if sdk="$(python3 .gitea/scripts/bundle.py sdk-version)"; then
+            echo "SDK version: $sdk"
+            echo "version=$sdk" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::the SDK version could not be read (see the line above): this version is published without it"
+          fi
+
       - name: Publish
         if: steps.plan.outputs.skip != 'true'
         working-directory: src
@@ -131,11 +148,13 @@ jobs:
           UP_REPOSITORY: ${{ gitea.repository }}
           VERSION: ${{ inputs.version }}
           MODE: ${{ steps.mode.outputs.mode }}
+          # empty when the SDK version could not be read: up_api.py then sends none
+          SDK_VERSION: ${{ steps.sdk.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
           case "$MODE" in
-            url) python3 .gitea/scripts/up_api.py publish miniapp-url --version "$VERSION" --file "dist-ci/miniapp-$VERSION.zip" ;;
-            gz) python3 .gitea/scripts/up_api.py publish miniapp --version "$VERSION" --file "dist-ci/miniapp-$VERSION.base64.gz" ;;
+            url) python3 .gitea/scripts/up_api.py publish miniapp-url --version "$VERSION" --file "dist-ci/miniapp-$VERSION.zip" --sdk-version "$SDK_VERSION" ;;
+            gz) python3 .gitea/scripts/up_api.py publish miniapp --version "$VERSION" --file "dist-ci/miniapp-$VERSION.base64.gz" --sdk-version "$SDK_VERSION" ;;
             *) echo "no deployment mode was read" >&2; exit 1 ;;
           esac

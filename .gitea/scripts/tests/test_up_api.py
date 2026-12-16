@@ -308,6 +308,44 @@ class HostedBuildPublishTest(LocalHttp):
             self.assertEqual(raised.exception.code, "")
 
 
+class SdkVersionPublishTest(LocalHttp):
+    """The SDK version goes with a mini-app version only (story up/100)."""
+
+    def publish(self, kind: str, sdk_version: str) -> bytes:
+        with MockServer(token_or((201, {}))) as server, tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "build.bin"
+            build.write_bytes(b"x")
+            manifest = Path(tmp) / "widgets.json"
+            manifest.write_text("{}")
+            up_api.Client(server.url, APP, REPO, JOB).publish(kind, "1.0.1", build, manifest, sdk_version=sdk_version)
+            return server.calls[-1]["body"]
+
+    def test_both_miniapp_kinds_send_the_sdk_version(self) -> None:
+        for kind in ("miniapp", "miniapp-url"):
+            with self.subTest(kind):
+                self.assertIn(b'name="sdkVersion"\r\n\r\n0.27.0-beta.1\r\n', self.publish(kind, "0.27.0-beta.1"))
+
+    def test_empty_invalid_or_other_kinds_send_nothing(self) -> None:
+        self.assertNotIn(b"sdkVersion", self.publish("miniapp", ""))
+        self.assertNotIn(b"sdkVersion", self.publish("plugin", "0.27.0"))
+        self.assertNotIn(b"sdkVersion", self.publish("widgets", "0.27.0"))
+        with mock.patch("builtins.print") as printed:
+            self.assertNotIn(b"sdkVersion", self.publish("miniapp-url", "1.2\r\nx"))
+        self.assertTrue(printed.call_args.args[0].startswith("::warning::"))
+
+    def test_the_command_passes_the_option(self) -> None:
+        with MockServer(token_or((201, {}))) as server, tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "miniapp.yaml"
+            config.write_text(f"version: 2\nuuid: {APP}\nslug: atlas\nname: Atlas\nminiapp:\n  dir: miniapp\n  build: npm run build\n  out: dist\n")
+            build = Path(tmp) / "miniapp-1.0.1.zip"
+            build.write_bytes(b"x")
+            env = {"UP_API_URL": server.url, "UP_REPOSITORY": REPO, "UP_JOB_TOKEN": JOB}
+            with mock.patch.dict(os.environ, env), mock.patch("builtins.print"):
+                code = up_api.main(["--config", str(config), "publish", "miniapp-url", "--version", "1.0.1", "--file", str(build), "--sdk-version", "0.27.0"])
+            self.assertEqual(code, 0)
+            self.assertIn(b'name="sdkVersion"\r\n\r\n0.27.0', server.calls[-1]["body"])
+
+
 class HttpsOnlyTest(unittest.TestCase):
     def test_http_is_refused_by_default_and_allowed_by_the_flag(self) -> None:
         with unittest.mock.patch.dict(os.environ, {}, clear=False):

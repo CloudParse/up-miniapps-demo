@@ -33,6 +33,8 @@ HEALTH_PATH = re.compile(HEALTH_PATTERN)
 JS_FILE = re.compile(JS_FILE_PATTERN)
 LOGO = re.compile(rf"^(?=.*\.webp$){_SEGMENT}(?:/{_SEGMENT})*$")
 VERSION = re.compile(VERSION_PATTERN)
+# A version of @cloudparse/up-miniapps-sdk as the organisation API accepts it (story up/100): semver with an optional pre-release.
+SDK_VERSION = re.compile(rf"{VERSION_PATTERN}(-[0-9A-Za-z.-]{{1,40}})?")
 KEY = re.compile(r"^([A-Za-z][A-Za-z0-9]*):(?: +(.*))?$")
 
 DEVICE_TYPES = ("PHONE", "TABLET", "DESKTOP", "TV", "WEB")

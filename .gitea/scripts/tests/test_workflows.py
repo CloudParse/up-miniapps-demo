@@ -64,7 +64,8 @@ def steps_of(name: str, job: str | None = None) -> list[dict]:
 
 
 def expand(value: str, context: dict[str, str]) -> str:
-    return re.sub(r"\$\{\{\s*([\w.]+)\s*\}\}", lambda m: context[m.group(1)], str(value))
+    # an output a step did not write is empty, as on the runner
+    return re.sub(r"\$\{\{\s*([\w.]+)\s*\}\}", lambda m: context.get(m.group(1), "") if m.group(1).startswith("steps.") else context[m.group(1)], str(value))
 
 
 class Run:
@@ -238,6 +239,39 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(result.failed_step, "Pack the build")
         self.assertIn("0.26.0", result.log)
         self.assertEqual(self.calls(server), self.MODE_CALLS)
+
+    def install_sdk(self, version: str) -> None:
+        """What `npm ci` leaves in the miniapp folder: the package.json of the SDK."""
+        package = self.src / "miniapp" / "node_modules" / "@cloudparse" / "up-miniapps-sdk" / "package.json"
+        package.parent.mkdir(parents=True)
+        package.write_text(json.dumps({"name": "@cloudparse/up-miniapps-sdk", "version": version}))
+
+    def test_both_modes_send_the_sdk_version_of_the_build(self) -> None:
+        self.install_sdk("0.27.0")
+        with self.platform() as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertTrue(result.ok, result.log)
+        self.assertIn(b'name="sdkVersion"\r\n\r\n0.27.0\r\n', server.calls[-1]["body"])
+        self.use_url_build()
+        shutil.rmtree(self.src / "dist-ci")
+        shutil.rmtree(self.src / "miniapp" / "dist")
+        with self.url_platform() as server:
+            result = self.run_workflow("deploy-frontend.yml", self.context(server))
+        self.assertTrue(result.ok, result.log)
+        self.assertEqual(server.calls[-1]["path"], f"/admin/applications/{APP}/game-builds")
+        self.assertIn(b'name="sdkVersion"\r\n\r\n0.27.0\r\n', server.calls[-1]["body"])
+
+    def test_an_unreadable_sdk_version_is_left_out_with_a_warning(self) -> None:
+        for case in ("missing", "invalid"):
+            with self.subTest(case):
+                if case == "invalid":
+                    self.install_sdk("1.2")
+                shutil.rmtree(self.src / "miniapp" / "dist", ignore_errors=True)
+                with self.platform() as server:
+                    result = self.run_workflow("deploy-frontend.yml", self.context(server))
+                self.assertTrue(result.ok, result.log)
+                self.assertIn("::warning::the SDK version could not be read", result.log)
+                self.assertNotIn(b"sdkVersion", server.calls[-1]["body"])
 
     def test_run_build_refuses_an_unknown_mode_and_builds_nothing(self) -> None:
         env = {**os.environ, "UP_DEPLOY_MODE": "zip"}
